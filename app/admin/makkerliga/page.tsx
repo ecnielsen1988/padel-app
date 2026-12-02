@@ -127,7 +127,7 @@ export default function MakkerligaAdminPage() {
   }
 
   function suggestPools() {
-    if (placed.size && !window.confirm("Erstat den nuværende fordeling med et forslag efter Elo?")) return;
+    if (placed.size && !window.confirm("Erstat den nuværende fordeling med et forslag efter gennemsnitlig Elo?")) return;
     edit(leagueDivisions.flatMap((division) => {
       const teams = active.filter((entry) => entry.division === division).sort((a, b) => (b.points ?? -Infinity) - (a.points ?? -Infinity));
       if (!teams.length) return [];
@@ -150,7 +150,7 @@ export default function MakkerligaAdminPage() {
       <li key={entry.id} className="space-y-2 py-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <span className="font-semibold">{names}</span>
-          <span className="text-sm font-semibold tabular-nums">{entry.points === null ? "Elo mangler" : `${numberFormat.format(entry.points)} Elo`}</span>
+          <span className="text-sm font-semibold tabular-nums">{entry.points === null ? "Elo mangler" : `${numberFormat.format(entry.points)} Elo i snit`}</span>
         </div>
         {entry.contact_phone && <p className="text-sm text-[var(--muted)]">{entry.names[0]} · <a href={`tel:${entry.contact_phone}`} className="underline">{entry.contact_phone}</a></p>}
         <div className="flex flex-wrap items-center gap-2">
@@ -204,7 +204,7 @@ export default function MakkerligaAdminPage() {
                     {[4, 5, MAX_POOL_TEAMS].map((limit) => <option key={limit}>{limit}</option>)}
                   </select>
                 </label>
-                <button type="button" className="padel-secondary-button disabled:opacity-50" disabled={busy || !active.length} onClick={suggestPools}>Foreslå puljer efter Elo</button>
+                <button type="button" className="padel-secondary-button disabled:opacity-50" disabled={busy || !active.length} onClick={suggestPools}>Foreslå puljer efter gennemsnitlig Elo</button>
               </div>
               <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
                 <button type="button" className="padel-primary-button disabled:opacity-50" disabled={busy || !dirty} onClick={() => void mutate("save_draft")}>Gem ændringer</button>

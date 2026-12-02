@@ -25,7 +25,7 @@ export default function PartnerTournamentRulesPage() {
             ))}
           </ul>
           <p><strong>Makkerligaen er for alle niveauer</strong> – både nye og erfarne spillere. Ved tilmelding oplyser I kontaktpersonens telefonnummer, som vises til de andre hold i jeres pulje, så I nemt kan aftale kampe.</p>
-          <p>Efter tilmeldingsfristen fordeler vi parrene i puljer ud fra deres samlede ranglistepoint. Vi sigter efter seks par pr. pulje, så I møder par på nogenlunde samme niveau.</p>
+          <p>Efter tilmeldingsfristen fordeler vi parrene i puljer ud fra de to spilleres gennemsnitlige Elo. Vi sigter efter seks par pr. pulje, så I møder par på nogenlunde samme niveau.</p>
         </section>
 
         <section className={section}>

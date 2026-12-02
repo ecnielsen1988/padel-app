@@ -58,7 +58,7 @@ export async function GET() {
           const key = name?.trim();
           return key && Object.hasOwn(points, key) ? points[key] : undefined;
         });
-        return { ...entry, points: first !== undefined && second !== undefined ? first + second : null };
+        return { ...entry, points: first !== undefined && second !== undefined ? (first + second) / 2 : null };
       }),
     });
   } catch (error) {

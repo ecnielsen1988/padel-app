@@ -70,7 +70,7 @@ både nedenstående opsætning og en ændring af tilmeldingsflowet, før den akt
 - Den offentlige side **Tilmeldte par** viser navne opdelt efter række og medregner
   også par, der afventer betaling. Puljer og kampkalender bliver synlige efter offentliggørelse.
 - Se tilmeldte par og betalingsstatus under **Admin → Makkerliga**.
-- Opret puljer manuelt, eller få et forslag efter parrenes samlede Elo med højst
+- Opret puljer manuelt, eller få et forslag efter parrenes gennemsnitlige Elo med højst
   4, 5 eller 6 par pr. pulje. Brug menuen ved hvert par til at flytte det til
   en anden pulje eller række. **Gem ændringer** gemmer kladden og retter de flyttede
   pars tilmeldingsrækker.
