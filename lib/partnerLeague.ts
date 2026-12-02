@@ -19,8 +19,26 @@ export type LeaguePool = {
 export type LeagueRoster = {
   closes_on: string | null;
   pools_published: boolean;
-  registrations: (LeagueTeam & Pick<PartnerRegistration, "division" | "status"> & { created_at: string })[];
+  draft: { version: number; pools: LeagueDraftPool[] };
+  registrations: LeagueRegistration[];
 };
+export type LeagueRegistration = LeagueTeam & Pick<PartnerRegistration, "division" | "status"> & {
+  created_at: string;
+  points: number | null;
+};
+export type LeagueDraftPool = { division: PartnerDivision; teams: string[] };
+
+export const MAX_POOL_TEAMS = 6;
+export const LEAGUE_DIVISIONS = { open: "Herre", women: "Dame", mix: "Mix" } satisfies Record<PartnerDivision, string>;
+export const leagueDivisions = Object.keys(LEAGUE_DIVISIONS) as PartnerDivision[];
+
+export function leaguePoolLabel(division: PartnerDivision, number: number) {
+  let suffix = "";
+  for (let index = number; index > 0; index = Math.floor((index - 1) / 26)) {
+    suffix = String.fromCharCode(65 + (index - 1) % 26) + suffix;
+  }
+  return `${LEAGUE_DIVISIONS[division]} ${suffix}`;
+}
 export type LeagueCalendarMatch = {
   date: string;
   start_time: string;

@@ -1,12 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { leaguePoolsPublished } from "@/lib/partnerLeagueServer";
 import { tournamentDateLabel, WINTER_2027 } from "@/lib/partnerTournaments";
 import { PageHeader, PageShell } from "../components/ui";
 import { RegisteredTeamCount } from "./registered-team-count";
 import { TournamentSignup } from "./signup";
 
 export const metadata: Metadata = { title: "Makkerliga" };
+
+async function PublishedLeagueLinks() {
+  if (!await leaguePoolsPublished()) return null;
+
+  return <>
+    <Link href="/makkerrangliste/puljer" className="padel-secondary-button inline-flex">Puljer og stillinger</Link>
+    <Link href="/makkerrangliste/kalender" className="padel-secondary-button inline-flex">Bekræftede kampe</Link>
+  </>;
+}
 
 export default function PartnerTournamentPage() {
   return (
@@ -49,15 +59,15 @@ export default function PartnerTournamentPage() {
           </dl>
         </section>
         <section className="padel-surface space-y-2">
-          <h2 className="text-xl font-bold">Tilmeldte hold</h2>
+          <h2 className="text-xl font-bold">Antal tilmeldte par</h2>
           <Suspense fallback={<p role="status" className="text-sm text-[var(--muted)]">Henter antal …</p>}>
             <RegisteredTeamCount />
           </Suspense>
+          <Link href="/makkerrangliste/tilmeldte" className="padel-secondary-button inline-flex">Tilmeldte par</Link>
+          <div className="flex flex-wrap gap-2">
+            <Suspense fallback={null}><PublishedLeagueLinks /></Suspense>
+          </div>
         </section>
-        <nav aria-label="Makkerliga" className="flex flex-wrap gap-2">
-          <Link href="/makkerrangliste/puljer" className="padel-secondary-button inline-flex">Puljer og stillinger</Link>
-          <Link href="/makkerrangliste/kalender" className="padel-secondary-button inline-flex">Bekræftede kampe</Link>
-        </nav>
       </div>
     </PageShell>
   );

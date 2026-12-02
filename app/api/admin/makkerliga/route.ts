@@ -1,5 +1,6 @@
 import { getCachedRangliste } from "@/lib/cachedRangliste";
 import { messagingAdmin, messagingReply as reply } from "@/lib/messagingAuth";
+import { LEAGUE_DIVISIONS, MAX_POOL_TEAMS, type LeagueRoster } from "@/lib/partnerLeague";
 import { UUID_PATTERN, WINTER_2027 } from "@/lib/partnerTournaments";
 import { supabaseServiceRole } from "@/lib/supabaseServiceRole";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -10,18 +11,56 @@ function failure(error: { code?: string; message?: string }) {
   if (error.code === "PGRST202") return reply({ error: "Makkerligaens databaseopsætning mangler." }, 503);
   if (error.code === "42501") return reply({ error: "Kun admin har adgang." }, 403);
   if (error.code === "22023") return reply({ error: error.message }, 400);
+  if (error.code === "23505" || error.code === "40001") return reply({ error: error.message }, 409);
   console.error("Makkerliga administration", error);
   return reply({ error: "Makkerligaen kunne ikke indlæses eller gemmes." }, 500);
+}
+
+async function rankingPoints() {
+  const ranking = await getCachedRangliste();
+  return Object.fromEntries(ranking.filter(({ elo }) => Number.isFinite(elo))
+    .map(({ visningsnavn, elo }) => [visningsnavn.trim(), elo]));
+}
+
+function isVersion(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value < 2147483647;
+}
+
+function isTeamId(value: unknown): value is string {
+  return typeof value === "string" && UUID_PATTERN.test(value);
+}
+
+function isDivision(value: unknown) {
+  return typeof value === "string" && Object.hasOwn(LEAGUE_DIVISIONS, value);
 }
 
 export async function GET() {
   try {
     const access = await messagingAdmin();
     if (access.response) return access.response;
-    const { data, error } = await db.rpc("partner_league_roster", {
-      p_actor: access.user!.id, p_tournament: WINTER_2027.id,
+    const [{ data, error }, points] = await Promise.all([
+      db.rpc("partner_league_roster", {
+        p_actor: access.user!.id, p_tournament: WINTER_2027.id,
+      }),
+      rankingPoints().catch((error) => {
+        console.error("Makkerliga ranglistepoint", error);
+        return {} as Record<string, number>;
+      }),
+    ]);
+    if (error) return failure(error);
+    if (!data) return failure({ message: "Tilmeldingerne mangler i svaret." });
+    const roster = data as unknown as LeagueRoster;
+    return reply({
+      ...roster,
+      draft: roster.draft ?? { version: 0, pools: [] },
+      registrations: roster.registrations.map((entry) => {
+        const [first, second] = entry.names.map((name) => {
+          const key = name?.trim();
+          return key && Object.hasOwn(points, key) ? points[key] : undefined;
+        });
+        return { ...entry, points: first !== undefined && second !== undefined ? first + second : null };
+      }),
     });
-    return error ? failure(error) : reply(data);
   } catch (error) {
     return failure(error as Error);
   }
@@ -45,12 +84,25 @@ export async function POST(request: Request) {
       });
       return error ? failure(error) : reply({ ok: true });
     }
-    if (body?.action !== "publish") return reply({ error: "Ukendt handling." }, 400);
+    if (body?.action === "save_draft" && isVersion(body.version)) {
+      const { pools, divisions } = body;
+      if (!Array.isArray(pools) || !pools.every((pool) =>
+        isDivision(pool?.division) && Array.isArray(pool.teams) &&
+        pool.teams.length <= MAX_POOL_TEAMS && pool.teams.every(isTeamId)) ||
+        !divisions || typeof divisions !== "object" || Array.isArray(divisions) ||
+        !Object.entries(divisions).every(([id, division]) => isTeamId(id) && isDivision(division))) {
+        return reply({ error: "Ugyldig kladde. Der må højst være seks par i hver pulje." }, 400);
+      }
+      const { data: version, error } = await db.rpc("save_partner_league_draft", {
+        p_actor: access.user!.id, p_tournament: WINTER_2027.id, p_version: body.version,
+        p_pools: pools, p_divisions: divisions,
+      });
+      return error ? failure(error) : reply({ version });
+    }
 
-    const ranking = await getCachedRangliste();
-    const points = Object.fromEntries(ranking.map((player) => [player.visningsnavn.trim(), player.elo]));
+    if (body?.action !== "publish" || !isVersion(body.version)) return reply({ error: "Ukendt handling." }, 400);
     const { error } = await db.rpc("publish_partner_league_pools", {
-      p_actor: access.user!.id, p_tournament: WINTER_2027.id, p_elo: points,
+      p_actor: access.user!.id, p_tournament: WINTER_2027.id, p_version: body.version, p_elo: await rankingPoints(),
     });
     return error ? failure(error) : reply({ ok: true });
   } catch (error) {

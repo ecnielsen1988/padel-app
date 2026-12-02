@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PageHeader, PageShell, StatusPill } from "@/app/components/ui";
-import { leagueStandings, type LeaguePool } from "@/lib/partnerLeague";
-import { PARTNER_DIVISIONS, WINTER_2027 } from "@/lib/partnerTournaments";
+import { leaguePoolLabel, leagueStandings, type LeaguePool } from "@/lib/partnerLeague";
+import { WINTER_2027 } from "@/lib/partnerTournaments";
 import { matchCourtLabel, matchTimeLabel } from "@/lib/playerMatches";
 
-const poolLabel = (pool: LeaguePool) => `${PARTNER_DIVISIONS[pool.division].name} · Pulje ${pool.number}`;
+const poolLabel = (pool: LeaguePool) => leaguePoolLabel(pool.division, pool.number);
 
 export function PoolView({ poolId }: { poolId?: string }) {
   const [pools, setPools] = useState<LeaguePool[]>();

@@ -14,7 +14,7 @@ i Supabase SQL Editor efter de eksisterende Makkerliga-migrationer. Den kan kør
 - Betalingsknapperne bruger salgsstedets originale QR-adresse: `https://qr.mobilepay.dk/vp/SRa_brZcM`. Varen i MobilePay har en fast pris på 200 kr. Spilleren skal kun skrive begge spillernes navne i beskeden og godkende betalingen.
 - Holdet vises som **Tilmeldt – afventer betaling**, indtil admin har kontrolleret indbetalingen.
 - Under **Admin → Makkerliga** vælger admin **Markér betaling modtaget** efter kontrol i MobilePay.
-- Kun betalte hold kommer med i puljeinddelingen. Tælleren på tilmeldingssiden medregner også hold, der afventer betaling.
+- Kun betalte hold kommer med i de offentliggjorte puljer. Tælleren på tilmeldingssiden medregner også hold, der afventer betaling.
 - Kontaktperson er spilleren, der tilmelder holdet. Telefonnummeret vises til admin, eget hold og holdene i samme pulje.
 - Point inklusive gennemført kamp: 2–0 giver 4, 2–1 giver 3, 1–2 giver 2 og 0–2 giver 1.
 - Sidste puljekampdag er 21. februar 2027. Sæsonafslutning og finaler er 27. februar 2027.
@@ -65,9 +65,17 @@ både nedenstående opsætning og en ændring af tilmeldingsflowet, før den akt
 
 ## Admin, puljer og kampe
 
+- Kør [puljekladden](../database/partner_league_draft.sql) efter migrationerne til
+  manuel betaling og admin-annullering, før appen genudrulles.
+- Den offentlige side **Tilmeldte par** viser navne opdelt efter række og medregner
+  også par, der afventer betaling. Puljer og kampkalender bliver synlige efter offentliggørelse.
 - Se tilmeldte par og betalingsstatus under **Admin → Makkerliga**.
-- Efter tilmeldingsfristen kan admin danne og offentliggøre puljerne.
-  Appen bruger de betalte pars samlede Elo på tidspunktet for offentliggørelsen.
+- Opret puljer manuelt, eller få et forslag efter parrenes samlede Elo med højst
+  4, 5 eller 6 par pr. pulje. Brug menuen ved hvert par til at flytte det til
+  en anden pulje eller række. **Gem ændringer** gemmer kladden og retter de flyttede
+  pars tilmeldingsrækker.
+- Efter tilmeldingsfristen kan admin offentliggøre den gemte kladde, når alle
+  betalte par er placeret, og par med udestående betaling er taget ud af puljerne.
   Hvert par møder de andre par i sin pulje én gang.
 - Fra **Puljer og stillinger** åbner deltagerne deres kamptråd med alle fire
   spillere. Når tiden er aftalt og banen booket, kan en deltager bekræfte

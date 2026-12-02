@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { connection } from "next/server";
+import { notFound } from "next/navigation";
+import { leaguePoolsPublished } from "@/lib/partnerLeagueServer";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PageHeader, PageShell } from "@/app/components/ui";
-import { PARTNER_DIVISIONS, WINTER_2027 } from "@/lib/partnerTournaments";
+import { WINTER_2027 } from "@/lib/partnerTournaments";
 import { matchCourtLabel, matchDate } from "@/lib/playerMatches";
-import type { LeagueCalendarMatch } from "@/lib/partnerLeague";
+import { leaguePoolLabel, type LeagueCalendarMatch } from "@/lib/partnerLeague";
 import { supabaseServiceRole } from "@/lib/supabaseServiceRole";
 
 export const metadata: Metadata = { title: "Makkerligaens kampkalender" };
 
 export default async function LeagueCalendarPage() {
-  await connection();
+  if (!await leaguePoolsPublished()) notFound();
   let days: Map<string, LeagueCalendarMatch[]> | undefined;
   try {
     const { data, error } = await (supabaseServiceRole as SupabaseClient).rpc("confirmed_partner_league_matches", {
@@ -39,7 +40,7 @@ export default async function LeagueCalendarPage() {
             <ul className="divide-y divide-[var(--border)]">
               {matches.map((match, index) => <li key={index} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-3">
                 <p><strong>Kl. {match.start_time.slice(0, 5)}</strong> · Padelhuset {match.location} · {matchCourtLabel(match.court)}</p>
-                <p className="text-sm text-[var(--muted)]">{PARTNER_DIVISIONS[match.division].name} · Pulje {match.pool}</p>
+                <p className="text-sm text-[var(--muted)]">{leaguePoolLabel(match.division, match.pool)}</p>
               </li>)}
             </ul>
           </section>) : <p className="padel-surface">Der er ingen bekræftede kampe endnu.</p>
