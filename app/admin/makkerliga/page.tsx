@@ -14,8 +14,24 @@ const labels = { paid: "Betalt", pending: "Afventer betaling", cancelled: "Annul
 const numberFormat = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 1 });
 const selectClass = "w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-2 text-sm sm:w-auto";
 
+function compareElo(a: LeagueRegistration, b: LeagueRegistration) {
+  return ((b.points ?? -Infinity) - (a.points ?? -Infinity)) || a.id.localeCompare(b.id);
+}
+
 async function loadRoster(): Promise<LeagueRoster> {
   const response = await fetch(endpoint, { cache: "no-store" });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+
+async function postAction(body: object, keepalive = false) {
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    keepalive,
+  });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error);
   return data;
@@ -29,6 +45,8 @@ export default function MakkerligaAdminPage() {
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -37,6 +55,16 @@ export default function MakkerligaAdminPage() {
       setPools(data.draft.pools);
     }).catch((error: Error) => setError(error.message));
   }, []);
+
+  useEffect(() => {
+    if (!dirty) return;
+    function warnBeforeLeaving(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [dirty]);
 
   const entries = (roster?.registrations ?? []).map((entry) => ({
     ...entry, division: divisions[entry.id] ?? entry.division,
@@ -49,7 +77,7 @@ export default function MakkerligaAdminPage() {
     entries: pool.teams.flatMap((id) => {
       const entry = byId.get(id);
       return entry ? [entry] : [];
-    }),
+    }).sort(compareElo),
   }));
   const placed = new Set(poolCards.flatMap((pool) => pool.entries.map((entry) => entry.id)));
   const paid = active.filter((entry) => entry.status === "paid");
@@ -61,34 +89,45 @@ export default function MakkerligaAdminPage() {
   const canEdit = Boolean(roster?.closes_on && !roster.pools_published);
   const canPublish = canEdit && deadlinePassed && paid.length > 0 && !unplacedPaid && !placedPending && !missingPoints && !dirty;
 
-  function edit(nextPools: LeagueDraftPool[]) {
-    setPools(nextPools);
+  async function saveDraft(nextPools: LeagueDraftPool[], nextDivisions = divisions) {
+    if (!roster || busy) return;
+    const draft = nextPools.map((pool) => ({ ...pool, teams: pool.teams.filter((id) => byId.has(id)) }));
+    setPools(draft);
+    setDivisions(nextDivisions);
     setDirty(true);
-    setNotice("");
+    setSaving(true);
+    setBusy(true);
+    setSaveError("");
+    setError("");
+    try {
+      const { version } = await postAction({
+        action: "save_draft", version: roster.draft.version, pools: draft, divisions: nextDivisions,
+      }, true);
+      setRoster({
+        ...roster,
+        registrations: roster.registrations.map((entry) => ({
+          ...entry, division: nextDivisions[entry.id] ?? entry.division,
+        })),
+        draft: { version, pools: draft },
+      });
+      setDivisions({});
+      setDirty(false);
+    } catch (error) {
+      setSaveError((error as Error).message);
+    } finally {
+      setSaving(false);
+      setBusy(false);
+    }
   }
 
-  async function mutate(action: "save_draft" | "publish" | "confirm_payment" | "cancel_registration", id?: string) {
-    if (!roster) return;
+  async function mutate(action: "publish" | "confirm_payment" | "cancel_registration", id?: string) {
+    if (!roster || busy) return;
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      const draft = poolCards.map(({ division, entries }) => ({ division, teams: entries.map((entry) => entry.id) }));
-      const version = roster.draft.version;
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(action === "save_draft" ? { action, version, pools: draft, divisions } : { action, id, version }),
-      });
-      if (!response.ok) throw new Error((await response.json()).error);
-      if (action === "save_draft") {
-        const { version } = await response.json();
-        setRoster({ ...roster, registrations: entries, draft: { version, pools: draft } });
-        setPools(draft);
-        setDivisions({});
-        setDirty(false);
-        setNotice("Kladden er gemt.");
-      } else if (action === "publish") {
+      await postAction({ action, id, version: roster.draft.version });
+      if (action === "publish") {
         setRoster({ ...roster, pools_published: true });
         setNotice("Puljerne er offentliggjort.");
       } else {
@@ -114,22 +153,17 @@ export default function MakkerligaAdminPage() {
       if (index === target) teams.push(entry.id);
       return { division: pool.division, teams };
     });
-    if (division !== entry.division) {
-      const original = roster?.registrations.find(({ id }) => id === entry.id);
-      setDivisions((current) => {
-        const next = { ...current };
-        if (original?.division === division) delete next[entry.id];
-        else next[entry.id] = division;
-        return next;
-      });
-    }
-    edit(nextPools);
+    const nextDivisions = { ...divisions };
+    const original = roster?.registrations.find(({ id }) => id === entry.id);
+    if (original?.division === division) delete nextDivisions[entry.id];
+    else nextDivisions[entry.id] = division;
+    void saveDraft(nextPools, nextDivisions);
   }
 
   function suggestPools() {
     if (placed.size && !window.confirm("Erstat den nuværende fordeling med et forslag efter gennemsnitlig Elo?")) return;
-    edit(leagueDivisions.flatMap((division) => {
-      const teams = active.filter((entry) => entry.division === division).sort((a, b) => (b.points ?? -Infinity) - (a.points ?? -Infinity));
+    void saveDraft(leagueDivisions.flatMap((division) => {
+      const teams = active.filter((entry) => entry.division === division).sort(compareElo);
       if (!teams.length) return [];
       const count = Math.ceil(teams.length / size);
       const base = Math.floor(teams.length / count);
@@ -190,13 +224,20 @@ export default function MakkerligaAdminPage() {
         {error && <p role="alert" className="padel-surface">{error}</p>}
         {!roster && !error && <p role="status">Henter tilmeldinger …</p>}
         {roster && <>
+          {canEdit && <div className="sticky top-2 z-10 flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-strong)] px-3 py-2 text-sm shadow-sm">
+            <p role={saveError ? "alert" : "status"}>
+              {saving ? "Gemmer automatisk …" : saveError ? `Kladden kunne ikke gemmes. ${saveError}` : "Alle puljeændringer er gemt"}
+            </p>
+            {saveError && <button type="button" className="padel-secondary-button" disabled={busy}
+              onClick={() => void saveDraft(pools)}>Prøv at gemme igen</button>}
+          </div>}
           <section className="padel-surface space-y-3">
             <h2 className="text-xl font-bold">{roster.pools_published ? "Offentliggjorte puljer" : "Puljekladde"}</h2>
             <p>{active.length} tilmeldte par · {paid.length} betalt · {pending.length} afventer betaling</p>
             {roster.pools_published && <Link href="/makkerrangliste/puljer" className="padel-secondary-button inline-flex">Se offentliggjorte puljer</Link>}
             {!canEdit && notice && <p role="status">{notice}</p>}
             {canEdit && <>
-              <p className="text-sm text-[var(--muted)]">Flyt et par til en anden række eller pulje i menuen ved parret. Rækkeændringer træder i kraft, når du gemmer kladden.</p>
+              <p className="text-sm text-[var(--muted)]">Brug menuen ved parret til at skifte række eller pulje. Puljerne viser parrene med højeste Elo i snit først.</p>
               <div className="flex flex-wrap items-end gap-2">
                 <label className="grid gap-1 text-sm font-semibold">
                   Højst par pr. pulje i forslaget
@@ -207,11 +248,10 @@ export default function MakkerligaAdminPage() {
                 <button type="button" className="padel-secondary-button disabled:opacity-50" disabled={busy || !active.length} onClick={suggestPools}>Foreslå puljer efter gennemsnitlig Elo</button>
               </div>
               <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
-                <button type="button" className="padel-primary-button disabled:opacity-50" disabled={busy || !dirty} onClick={() => void mutate("save_draft")}>Gem ændringer</button>
-                <button type="button" className="padel-secondary-button disabled:opacity-50" disabled={busy || !canPublish} onClick={() => {
+                <button type="button" className="padel-primary-button disabled:opacity-50" disabled={busy || !canPublish} onClick={() => {
                   if (window.confirm("Offentliggør de gemte puljer og opret kampene?")) void mutate("publish");
                 }}>Offentliggør puljer</button>
-                <span role="status" className="text-sm">{busy ? "Opdaterer …" : dirty ? "Ændringer er ikke gemt" : notice}</span>
+                {busy && !saving && <span role="status" className="text-sm">Opdaterer …</span>}
               </div>
               <p className="text-sm text-[var(--muted)]">
                 {!deadlinePassed && <>Puljerne kan offentliggøres efter tilmeldingsfristen. </>}
@@ -227,14 +267,14 @@ export default function MakkerligaAdminPage() {
               <section key={division} className="padel-surface space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-xl font-bold">{LEAGUE_DIVISIONS[division]} <span className="text-sm font-normal text-[var(--muted)]">· {active.filter((entry) => entry.division === division).length} par</span></h2>
-                  {canEdit && <button type="button" className="padel-secondary-button" disabled={busy} onClick={() => edit([...pools, { division, teams: [] }])}>Tilføj {leaguePoolLabel(division, cards.length + 1)}</button>}
+                  {canEdit && <button type="button" className="padel-secondary-button" disabled={busy} onClick={() => void saveDraft([...pools, { division, teams: [] }])}>Tilføj {leaguePoolLabel(division, cards.length + 1)}</button>}
                 </div>
                 {canEdit && cards.length > 0 && <div className="grid gap-3 lg:grid-cols-2">
                   {cards.map(({ index, label, entries }) => (
                     <div className="rounded-xl border border-[var(--border)] p-3" key={label}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="font-bold">{label} <span className="text-sm font-normal text-[var(--muted)]">· {entries.length}/{MAX_POOL_TEAMS} par</span></h3>
-                        {!entries.length && <button type="button" disabled={busy} className="text-sm font-semibold underline" onClick={() => edit(pools.filter((_, position) => position !== index))}>Fjern tom pulje</button>}
+                        {!entries.length && <button type="button" disabled={busy} className="text-sm font-semibold underline" onClick={() => void saveDraft(pools.filter((_, position) => position !== index))}>Fjern tom pulje</button>}
                       </div>
                       <ul className="divide-y divide-[var(--border)]">{entries.map((entry) => renderTeam(entry, index))}</ul>
                     </div>

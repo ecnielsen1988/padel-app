@@ -72,8 +72,8 @@ både nedenstående opsætning og en ændring af tilmeldingsflowet, før den akt
 - Se tilmeldte par og betalingsstatus under **Admin → Makkerliga**.
 - Opret puljer manuelt, eller få et forslag efter parrenes gennemsnitlige Elo med højst
   4, 5 eller 6 par pr. pulje. Brug menuen ved hvert par til at flytte det til
-  en anden pulje eller række. **Gem ændringer** gemmer kladden og retter de flyttede
-  pars tilmeldingsrækker.
+  en anden pulje eller række. Kladden og tilmeldingsrækkerne gemmes automatisk.
+  I hver pulje vises parrene med højeste gennemsnitlige Elo først.
 - Efter tilmeldingsfristen kan admin offentliggøre den gemte kladde, når alle
   betalte par er placeret, og par med udestående betaling er taget ud af puljerne.
   Hvert par møder de andre par i sin pulje én gang.
