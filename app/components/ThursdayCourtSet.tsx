@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Fragment, type ReactNode } from "react";
 import { thursdayRotationCount } from "@/lib/thursdayProgram";
 import { CourtScoreInput, CourtWinChance, PadelCourt } from "./PadelCourt";
@@ -10,6 +11,7 @@ export function ThursdayCourt({ label, header, children }: {
   children: ReactNode[];
 }) {
   const hasExtraSets = children.length > thursdayRotationCount;
+  const logoColumnEnd = Math.max(1, Math.ceil(children.length / thursdayRotationCount)) + 1;
 
   return <PadelCourt label={label} header={header} backgroundImage="/thursday-padel-court.webp">
     <div className="grid min-h-[max(15rem,50cqw)] grid-rows-[3fr_14fr_3fr] px-[5%]">
@@ -19,7 +21,27 @@ export function ThursdayCourt({ label, header, children }: {
         aria-label={hasExtraSets ? `Sæt for ${label}` : undefined}
         tabIndex={hasExtraSets ? 0 : undefined}
       >
-        <div className="grid auto-cols-max grid-cols-[max(min(100%,14rem),calc(100%-6rem))] grid-rows-[repeat(2,auto_auto_0.875rem)_auto_auto] gap-x-1 gap-y-0.5">
+        <div className="grid w-max min-w-full auto-cols-max grid-cols-[max(min(90cqw,14rem),calc(90cqw-6rem))] grid-rows-[auto_auto_max(0.875rem,4cqw)_auto_auto_max(0.875rem,8cqw)_auto_auto] gap-x-1 gap-y-0.5">
+          <div className="pointer-events-none sticky left-0 col-start-1 row-start-3 w-[90cqw] self-center select-none" style={{ gridColumnEnd: logoColumnEnd }}>
+            <Image
+              src="/thursday-court-padelhuset.webp"
+              alt="Padelhuset"
+              width={640}
+              height={90}
+              unoptimized
+              className="ml-[49cqw] h-auto w-[25cqw] opacity-80"
+            />
+          </div>
+          <div className="pointer-events-none sticky left-0 col-start-1 row-start-6 w-[90cqw] self-center select-none" style={{ gridColumnEnd: logoColumnEnd }}>
+            <Image
+              src="/thursday-court-lokalbolig.webp"
+              alt="LokalBolig"
+              width={640}
+              height={203}
+              unoptimized
+              className="ml-[50cqw] h-auto w-[23cqw] opacity-70"
+            />
+          </div>
           {children.map((set, index) => set && (
             <div
               key={index}
