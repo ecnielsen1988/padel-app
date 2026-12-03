@@ -1499,7 +1499,7 @@ function CenterMatches({
 
     const court = `Bane ${g.saved ? g.court : courtsOrder[gi] ?? g.court}, kamp ${kampNr}`;
     return (
-      <ThursdayCourt key={gi} label={court} header={
+      <ThursdayCourt key={gi} label={court} matchNumber={gi + 1} header={
         <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1.5 pb-1.5">
           <h2 className="text-sm font-bold text-sky-950 dark:text-sky-100">Kamp #{kampNr}</h2>
           <div className="flex flex-wrap items-center gap-2">

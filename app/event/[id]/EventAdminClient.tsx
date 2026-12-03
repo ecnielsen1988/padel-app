@@ -2098,7 +2098,7 @@ function CenterMatches({
     });
 
     return thursday ? (
-      <ThursdayCourt key={gi} label={court} header={header}>{sets}</ThursdayCourt>
+      <ThursdayCourt key={gi} label={court} matchNumber={gi + 1} header={header}>{sets}</ThursdayCourt>
     ) : (
       <div key={gi} className="rounded-lg border dark:border-zinc-800 overflow-hidden">
         {header}

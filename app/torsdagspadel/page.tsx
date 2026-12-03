@@ -978,7 +978,7 @@ export default function TorsdagStartside() {
                         key={`${meta.event_id}-${meta.kamp_nr}`}
                         className="rounded-[18px] bg-[#fbfbfc] p-4 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"
                       >
-                        <ThursdayCourt label={`${meta.bane}, kamp ${meta.kamp_nr}`} header={
+                        <ThursdayCourt label={`${meta.bane}, kamp ${meta.kamp_nr}`} matchNumber={meta.kamp_nr} header={
                           <div className="mb-2 flex items-center justify-between gap-3 px-1">
                             <div>
                               <p className="text-sm font-extrabold text-[#1f2430] dark:text-sky-100">
