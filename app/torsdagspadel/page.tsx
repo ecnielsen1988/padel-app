@@ -7,7 +7,7 @@ import { LoadingState, LoggedOutState, PageShell } from "@/app/components/ui";
 import { MOBILEPAY_BOX_ID, MOBILEPAY_BOX_URL } from "@/lib/mobilepay";
 import { supabase } from "@/lib/supabaseClient";
 import { formatOre } from "@/lib/torsdagEconomyV2";
-import { showThursdaySetTeams, thursdayPlayerLabels, thursdayRotationCount } from "@/lib/thursdayProgram";
+import { showThursdaySetTeams, thursdayRotationCount } from "@/lib/thursdayProgram";
 
 type Bruger = {
   id: string;
@@ -622,17 +622,6 @@ export default function TorsdagStartside() {
       .slice(0, 2);
   }, [bruger?.visningsnavn, eventSets]);
 
-  const labelsByEvent = useMemo(() => {
-    const namesByEvent = new Map<string, string[]>();
-    for (const row of eventSets ?? []) {
-      const eventId = String(row.event_id);
-      const names = namesByEvent.get(eventId) ?? [];
-      names.push(...eventSetNames(row));
-      namesByEvent.set(eventId, names);
-    }
-    return new Map(Array.from(namesByEvent, ([id, names]) => [id, thursdayPlayerLabels(names)]));
-  }, [eventSets]);
-
   async function reloadEventSets(eventId: string | number, eventDate: string) {
     const { data } = await (supabase.from("event_result") as any)
       .select("*")
@@ -973,14 +962,12 @@ export default function TorsdagStartside() {
                 <div className="space-y-3">
                   {mineMatches.map((sets) => {
                     const meta = sets[0];
-                    const shortName = labelsByEvent.get(String(meta.event_id));
                     const cards: ReactNode[] = [];
                     const setsByNumber = new Map(sets.map(row => [row.saet_nr, row]));
                     for (const row of sets) {
                       cards[row.saet_nr - 1] = <TorsdagScoreEntryCard
                         key={row.id}
                         row={row}
-                        shortName={shortName}
                         baseSet={setsByNumber.get((row.saet_nr - 1) % thursdayRotationCount + 1)}
                         saving={scoreBusy}
                         onSave={saveSetScore}
@@ -1085,13 +1072,11 @@ export default function TorsdagStartside() {
 function TorsdagScoreEntryCard({
   row,
   baseSet,
-  shortName,
   saving,
   onSave,
 }: {
   row: EventSet;
   baseSet?: EventSet;
-  shortName?: (name: string) => string;
   saving: boolean;
   onSave: (row: EventSet, scoreA: number, scoreB: number) => Promise<void>;
 }) {
@@ -1126,12 +1111,12 @@ function TorsdagScoreEntryCard({
 
   const names = eventSetNames(row);
   const showTeams = showThursdaySetTeams(row.saet_nr - 1, names, baseSet && eventSetNames(baseSet));
-  const [a1, a2, b1, b2] = shortName ? names.map(shortName) : names;
+  const [a1, a2, b1, b2] = names;
 
   return <ThursdayCourtSet
     number={row.saet_nr}
     court={`${row.bane}, kamp ${row.kamp_nr}`}
-    teams={showTeams ? [`${a1} & ${a2}`, `${b1} & ${b2}`] : undefined}
+    teams={showTeams ? [[a1, a2], [b1, b2]] : undefined}
     score={{ a: Number(scoreA), b: Number(scoreB) }}
     disabled={saving}
     onScore={(side, value) => (side === "a" ? setScoreA : setScoreB)(sanitize(value))}

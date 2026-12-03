@@ -35,10 +35,14 @@ export function ThursdayCourt({ label, header, children }: {
   </PadelCourt>;
 }
 
-export default function ThursdayCourtSet({ number, court, teams, probabilityA, score, eloGain, disabled = false, onScore }: {
+type PlayerName = string | null | undefined;
+type Team = readonly [PlayerName, PlayerName];
+
+export default function ThursdayCourtSet({ number, court, teams, fineDebtByName, probabilityA, score, eloGain, disabled = false, onScore }: {
   number: number;
   court: string;
-  teams?: [ReactNode, ReactNode];
+  teams?: [Team, Team];
+  fineDebtByName?: Readonly<Record<string, number>>;
   probabilityA?: number;
   score: { a: number; b: number };
   eloGain?: string;
@@ -59,8 +63,11 @@ export default function ThursdayCourtSet({ number, court, teams, probabilityA, s
   >
     {(["a", "b"] as const).map((side, index) => (
       <Fragment key={side}>
-        {teams && <div className="flex min-h-7 min-w-0 items-center pr-2 text-base font-bold leading-tight text-amber-200">
-          <span className="min-w-0 wrap-break-word">{teams[index]}</span>
+        {teams && <div className="grid min-w-0 max-w-[calc(45cqw-0.5rem)] py-0.5 pr-1 text-sm font-bold leading-tight text-amber-200 @max-[20rem]:text-xs">
+          {teams[index].map((player, playerIndex) => {
+            const name = player?.trim() || "?";
+            return <ThursdayPlayerName key={playerIndex} name={name} owesFine={(fineDebtByName?.[name] ?? 0) > 0} />;
+          })}
         </div>}
         {probabilityA !== undefined && percentA !== undefined && <CourtWinChance
           side={side === "a" ? "A" : "B"}
@@ -84,4 +91,22 @@ export default function ThursdayCourtSet({ number, court, teams, probabilityA, s
       {eloGain}
     </span>}
   </article>;
+}
+
+function ThursdayPlayerName({ name, owesFine }: { name: string; owesFine: boolean }) {
+  const parts = name.split(/\s+/);
+  const lastName = parts.pop();
+  const givenNames = parts.join(" ");
+  const firstInitial = Array.from(givenNames)[0];
+  const givenNameLabel = name.length > 16 && firstInitial ? `${firstInitial}.` : givenNames;
+
+  return <div className="flex min-w-0 items-center gap-1">
+    <span className="flex min-w-0 gap-x-[0.25em]">
+      {givenNameLabel ? <>
+        <span className="min-w-0 truncate">{givenNameLabel}</span>{" "}
+        <span className="max-w-[calc(100%-2ch-0.25em)] shrink-0 truncate">{lastName}</span>
+      </> : <span className="truncate">{lastName}</span>}
+    </span>
+    {owesFine && <span className="shrink-0" title="Skylder til bødekassen">💰</span>}
+  </div>;
 }
