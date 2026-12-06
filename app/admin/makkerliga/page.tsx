@@ -8,6 +8,7 @@ import {
   type LeagueDraftPool, type LeagueRegistration, type LeagueRoster,
 } from "@/lib/partnerLeague";
 import { copenhagenDate, WINTER_2027, type PartnerDivision } from "@/lib/partnerTournaments";
+import { AddRegistrationForm, type NewLeagueRegistration } from "./add-registration-form";
 
 const endpoint = "/api/admin/makkerliga";
 const labels = { paid: "Betalt", pending: "Afventer betaling", cancelled: "Annulleret" };
@@ -48,6 +49,7 @@ export default function MakkerligaAdminPage() {
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [addingRegistration, setAddingRegistration] = useState(false);
 
   useEffect(() => {
     void loadRoster().then((data) => {
@@ -116,6 +118,21 @@ export default function MakkerligaAdminPage() {
       setSaveError((error as Error).message);
     } finally {
       setSaving(false);
+      setBusy(false);
+    }
+  }
+
+  async function addRegistration(entry: NewLeagueRegistration) {
+    if (!roster || busy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { registration }: { registration: LeagueRegistration } = await postAction({ action: "add_registration", ...entry });
+      setRoster({ ...roster, registrations: [...roster.registrations, registration] });
+      setAddingRegistration(false);
+      setNotice(`${registration.names.join(" & ")} er tilmeldt og afventer betaling.`);
+    } finally {
       setBusy(false);
     }
   }
@@ -235,7 +252,7 @@ export default function MakkerligaAdminPage() {
             <h2 className="text-xl font-bold">{roster.pools_published ? "Offentliggjorte puljer" : "Puljekladde"}</h2>
             <p>{active.length} tilmeldte par · {paid.length} betalt · {pending.length} afventer betaling</p>
             {roster.pools_published && <Link href="/makkerrangliste/puljer" className="padel-secondary-button inline-flex">Se offentliggjorte puljer</Link>}
-            {!canEdit && notice && <p role="status">{notice}</p>}
+            {notice && <p role="status">{notice}</p>}
             {canEdit && <>
               <p className="text-sm text-[var(--muted)]">Brug menuen ved parret til at skifte række eller pulje. Puljerne viser parrene med højeste Elo i snit først.</p>
               <div className="flex flex-wrap items-end gap-2">
@@ -260,6 +277,13 @@ export default function MakkerligaAdminPage() {
               </p>
             </>}
           </section>
+          {canEdit && <section className="padel-surface space-y-3">
+            {addingRegistration ? <>
+              <h2 className="text-xl font-bold">Tilføj par manuelt</h2>
+              <AddRegistrationForm busy={busy} onAdd={addRegistration} onClose={() => setAddingRegistration(false)} />
+            </> : <button type="button" className="padel-secondary-button" disabled={busy}
+              onClick={() => setAddingRegistration(true)}>Tilføj par manuelt</button>}
+          </section>}
           {leagueDivisions.map((division) => {
             const unplaced = active.filter((entry) => entry.division === division && (!canEdit || !placed.has(entry.id)));
             const cards = poolCards.map((pool, index) => ({ ...pool, index })).filter((pool) => pool.division === division);

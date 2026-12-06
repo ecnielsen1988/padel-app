@@ -84,6 +84,12 @@ både nedenstående opsætning og en ændring af tilmeldingsflowet, før den akt
   Indberet resultatet fra kampaftalen. Appen opdaterer puljestillingen og bruger
   samme dobbelte Elo-vægt som for eventkampe.
 
+## Eftertilmeld et par
+
+Kør [databaseopdateringen til eftertilmelding](../database/partner_league_late_registration.sql) i Supabase SQL Editor efter opdateringerne til manuel betaling og puljekladder.
+Under **Admin → Makkerliga → Tilføj par manuelt** vælger admin de to spillerprofiler, rækken og kontaktpersonens telefonnummer. Funktionen kan bruges efter fristen og frem til offentliggørelsen af puljerne.
+Parret vises under **Uden pulje** med status **Afventer betaling**. Når betalingen er bekræftet, kan parret placeres i puljekladden.
+
 ## Fjern en tilmelding
 
 Kør [admin-annullering](../database/partner_league_cancel_registration.sql) i Supabase SQL Editor.

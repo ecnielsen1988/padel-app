@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { messagingAuth, messagingReply } from "@/lib/messagingAuth";
 import { paymentConfig, syncPartnerPayment } from "@/lib/partnerPayments";
-import { copenhagenDate, PARTNER_DIVISIONS, UUID_PATTERN, WINTER_2027, type PartnerRegistration, type TournamentSignupData } from "@/lib/partnerTournaments";
+import { copenhagenDate, partnerContactPhone, PARTNER_DIVISIONS, UUID_PATTERN, WINTER_2027, type PartnerRegistration, type TournamentSignupData } from "@/lib/partnerTournaments";
 import { supabaseServiceRole } from "@/lib/supabaseServiceRole";
 
 const db = supabaseServiceRole as SupabaseClient;
@@ -104,8 +104,8 @@ export async function POST(request: Request) {
         typeof division !== "string" || !Object.hasOwn(PARTNER_DIVISIONS, division)) {
         return messagingReply({ error: "Vælg række og makker." }, 400);
       }
-      const phone = typeof input.contactPhone === "string" ? input.contactPhone.replace(/[\s()-]/g, "") : "";
-      if (!/^\+?[0-9]{8,15}$/.test(phone)) return messagingReply({ error: "Indtast et gyldigt telefonnummer med 8–15 cifre." }, 400);
+      const phone = partnerContactPhone(input.contactPhone);
+      if (!phone) return messagingReply({ error: "Indtast et gyldigt telefonnummer med 8–15 cifre." }, 400);
       const { data: id, error } = await db.rpc("register_manual_partner_team", {
         p_tournament: WINTER_2027.id, p_payer: userId, p_partner: partnerId,
         p_division: division, p_phone: phone,

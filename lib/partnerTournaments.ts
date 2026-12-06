@@ -44,6 +44,11 @@ export function isWoman(gender?: string | null) {
 
 export const UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+export function partnerContactPhone(value: unknown) {
+  const phone = typeof value === "string" ? value.replace(/[\s()-]/g, "") : "";
+  return /^\+?[0-9]{8,15}$/.test(phone) ? phone : null;
+}
+
 export function tournamentDateLabel(value: string) {
   return new Intl.DateTimeFormat("da-DK", {
     dateStyle: "long", timeZone: "Europe/Copenhagen",
