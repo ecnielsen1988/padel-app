@@ -20,10 +20,17 @@ export async function GET(request: Request) {
     if (access.response) return access.response;
     const id = new URL(request.url).searchParams.get('id');
     if (id !== null && !isMatchId(id)) return reply({ error: 'Ugyldig kamp.' }, 400);
-    const { data, error } = await (supabaseServiceRole as any).rpc('player_matches_for', { p_actor: access.user.id, p_id: id });
+    const db = supabaseServiceRole as any;
+    const { data, error } = await db.rpc('player_matches_for', { p_actor: access.user.id, p_id: id });
     if (error) return failure(error);
     if (id && !data?.length) return reply({ error: 'Kampen blev ikke fundet.' }, 404);
-    return reply({ matches: data ?? [], meId: access.user.id });
+    let opponentContact = null;
+    if (id && data[0].league_pool_id) {
+      const { data: contact, error } = await db.rpc('partner_league_opponent_contact', { p_actor: access.user.id, p_match: id });
+      if (error && error.code !== 'PGRST202') return failure(error);
+      opponentContact = contact ?? null;
+    }
+    return reply({ matches: data ?? [], meId: access.user.id, opponentContact });
   } catch { return failure({}); }
 }
 

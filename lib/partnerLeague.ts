@@ -7,12 +7,13 @@ export type LeagueFixture = Pick<PlayerMatch, "date" | "start_time" | "location"
   team_a: string;
   team_b: string;
   confirmed: boolean;
-  sets: MatchSet[] | null;
+  sets: Pick<MatchSet, "a" | "b">[] | null;
 };
 export type LeaguePool = {
   id: string;
   division: PartnerDivision;
   number: number;
+  own_team_id: string | null;
   teams: LeagueTeam[];
   matches: LeagueFixture[];
 };
@@ -46,6 +47,9 @@ export type LeagueCalendarMatch = {
   court: string;
   division: PartnerDivision;
   pool: number;
+  pool_id: string;
+  home_names: LeagueTeam["names"];
+  away_names: LeagueTeam["names"];
 };
 
 export function leagueStandings(pool: LeaguePool) {

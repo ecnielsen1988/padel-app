@@ -1,5 +1,6 @@
 export type MatchMessage = { id: string; sender_id: string; body: string; created_at: string };
 export type MatchSet = { a: number; b: number; partner: number };
+export type MatchOpponentContact = { name: string; phone: string };
 export type PlayerMatch = {
   id: string;
   created_by: string;

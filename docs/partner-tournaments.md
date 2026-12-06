@@ -67,6 +67,8 @@ både nedenstående opsætning og en ændring af tilmeldingsflowet, før den akt
 
 - Kør [puljekladden](../database/partner_league_draft.sql) efter migrationerne til
   manuel betaling og admin-annullering, før appen genudrulles.
+- Kør [spiller- og kalendervisningerne](../database/partner_league_player_views.sql)
+  før udrulning af den nye Makkerliga-forside. SQL-filen opdaterer læsefunktionerne.
 - Den offentlige side **Tilmeldte par** viser navne opdelt efter række og medregner
   også par, der afventer betaling. Puljer og kampkalender bliver synlige efter offentliggørelse.
 - Se tilmeldte par og betalingsstatus under **Admin → Makkerliga**.
@@ -77,10 +79,15 @@ både nedenstående opsætning og en ændring af tilmeldingsflowet, før den akt
 - Efter tilmeldingsfristen kan admin offentliggøre den gemte kladde, når alle
   betalte par er placeret, og par med udestående betaling er taget ud af puljerne.
   Hvert par møder de andre par i sin pulje én gang.
-- Fra **Puljer og stillinger** åbner deltagerne deres kamptråd med alle fire
+- Efter offentliggørelsen vises **Din pulje** med egne kampe og adgang til stilling og
+  kontaktoplysninger. **Alle puljer** viser hold, stillinger og puljekampe for alle,
+  også uden login. Hver pulje viser stillingen og de indberettede sætresultater direkte.
+  Telefonnummeret vises kun til hold i samme pulje. På kampaftalen kan de fire
+  deltagere se modstanderparrets kontaktperson og telefonnummer.
+- Fra **Din pulje** åbner deltagerne deres kamptråd med alle fire
   spillere. Når tiden er aftalt og banen booket, kan en deltager bekræfte
   bookingen. Ved ændringer skal den bekræftes igen.
-- Bekræftede kampe vises i [den offentlige kalender](https://padelhuset-app.netlify.app/makkerrangliste/kalender).
+- Bekræftede kampe vises med par, tid, sted og bane i [den offentlige kalender](https://padelhuset-app.netlify.app/makkerrangliste/kalender).
   Indberet resultatet fra kampaftalen. Appen opdaterer puljestillingen og bruger
   samme dobbelte Elo-vægt som for eventkampe.
 

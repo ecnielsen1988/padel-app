@@ -51,9 +51,14 @@ export default function PartnerTournamentRulesPage() {
           </ol>
         </section>
 
-        <section className={section}>
-          <h2 className="text-xl font-bold">Booking, baner og bolde</h2>
-          <p>Begge par har ansvar for at finde en tid, få banen booket og få kampen spillet. Aftal indbyrdes, hvem der booker.</p>
+        <section id="booking" className={section + " scroll-mt-4"}>
+          <h2 className="text-xl font-bold">Sådan gør I</h2>
+          <ol className="list-decimal space-y-2 pl-5">
+            <li>Åbn kampen under <strong>Din pulje</strong>. Aftal en tid i kamptråden, eller ring til modstanderparrets kontaktperson.</li>
+            <li>Fordel, hvem der booker banen. Når banen er booket, vælger I <strong>Registrér kampaftale</strong> og gemmer dato, tid, sted og bane.</li>
+            <li>Vælg <strong>Bekræft booking</strong>, når alle fire har sagt ja. Så kan alle se aftalen i kampkalenderen. Ændrer I aftalen, skal I bekræfte den igen.</li>
+            <li>Efter kampen åbner I kampaftalen og vælger <strong>Indtast resultat</strong>. Stillingen og resultaterne opdateres i puljeoversigten.</li>
+          </ol>
           <p>I vælger sammen, om kampen spilles i <strong>Padelhuset Helsinge</strong> eller <strong>Padelhuset Gilleleje</strong>. Udgifter til bane og bolde deles ligeligt mellem parrene. <strong>Der spilles med nye bolde i alle kampe.</strong></p>
         </section>
 

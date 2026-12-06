@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import Select from 'react-select';
 import { MessageTimeline, ReplyComposer } from '../beskeder/InboxView';
 import { supabase } from '@/lib/supabaseClient';
-import { compareMatchTime, courtsForMatch, danishNow, encodeMatchSet, swapMatchPlayer, matchCourtLabel, matchCourts, matchTimeLabel, matchHourOptions, matchRequest, MatchRequestError, type MatchDetails, type MatchSetDraft, type PlayerMatch } from '@/lib/playerMatches';
+import { compareMatchTime, courtsForMatch, danishNow, encodeMatchSet, swapMatchPlayer, matchCourtLabel, matchCourts, matchTimeLabel, matchHourOptions, matchRequest, MatchRequestError, type MatchDetails, type MatchOpponentContact, type MatchSetDraft, type PlayerMatch } from '@/lib/playerMatches';
 
 type Player = { id: string; name: string };
 type Mode = 'overview' | 'edit' | 'result';
@@ -20,6 +20,7 @@ const emptySet = (): MatchSetDraft => ({ a: 0, b: 0, order: [1, 2, 3, 4] });
 export default function MatchHub({ matchId }: { matchId?: string }) {
   const router = useRouter();
   const [matches, setMatches] = useState<PlayerMatch[]>([]);
+  const [opponentContact, setOpponentContact] = useState<MatchOpponentContact | null>(null);
   const [meId, setMeId] = useState('');
   const [players, setPlayers] = useState<Player[]>([]);
   const [slots, setSlots] = useState(['', '', '', '']);
@@ -46,15 +47,17 @@ export default function MatchHub({ matchId }: { matchId?: string }) {
   const refresh = useCallback(async () => {
     const request = ++currentRequest.current;
     try {
-      const result = await matchRequest<{ matches: PlayerMatch[]; meId: string }>(matchId ? `?id=${matchId}` : '');
+      const result = await matchRequest<{ matches: PlayerMatch[]; meId: string; opponentContact: MatchOpponentContact | null }>(matchId ? `?id=${matchId}` : '');
       if (request !== currentRequest.current) return;
       setMatches(result.matches);
+      setOpponentContact(result.opponentContact);
       setMeId(result.meId);
       setLoadError('');
       showLogin.current = false;
     } catch (error) {
       if (request !== currentRequest.current) return;
       showLogin.current = error instanceof MatchRequestError && error.status === 401;
+      setOpponentContact(null);
       if (showLogin.current) { setMatches([]); setMeId(''); }
       if (error instanceof MatchRequestError && error.status === 404) setMatches([]);
       throw error;
@@ -252,6 +255,13 @@ export default function MatchHub({ matchId }: { matchId?: string }) {
               <p className="mt-1 text-sm font-bold">{match.players.slice(start, start + 2).map(p => p.name).join(' & ')}</p>
             </div>)}
           </div>
+          {opponentContact && <div>
+            <p className="text-sm font-bold">Modstanderparrets kontaktperson</p>
+            <p className="text-sm">{opponentContact.name} · <a className="font-semibold underline" href={`tel:${opponentContact.phone}`}>{opponentContact.phone}</a></p>
+          </div>}
+          {match.league_pool_id && !match.confirmed_at && <p className="text-sm opacity-75">
+            Aftal tid med de andre spillere, og book banen. Registrér og bekræft derefter aftalen her. <Link href="/makkerrangliste/reglement#booking" className="font-semibold underline">Sådan gør I</Link>
+          </p>}
           <div className="flex flex-wrap gap-2">
             <a className={primary} href="#samtale" onClick={() => setShowChat(true)}>💬 Beskeder til alle fire{match.unread && !showChat ? ` (${match.unread})` : ''}</a>
             {!match.result_kampid && <button type="button" className={secondary} onClick={() => {
@@ -265,7 +275,7 @@ export default function MatchHub({ matchId }: { matchId?: string }) {
                 court: courtsForMatch(location).includes(court) ? court : '',
               });
               setMode('edit');
-            }}>{match.date ? 'Ændr aftale' : 'Foreslå tidspunkt'}</button>}
+            }}>{match.date ? 'Ændr aftale' : match.league_pool_id ? 'Registrér kampaftale' : 'Foreslå tidspunkt'}</button>}
             {!match.result_kampid && match.date && !match.confirmed_at && <button type="button" className={secondary} disabled={busy} onClick={() => void confirmBooking(match)}>Bekræft booking</button>}
             {!match.result_kampid && matchStarted && (!match.league_pool_id || match.confirmed_at) && <button type="button" className={secondary} onClick={() => {
               setError(''); setRevision(match.revision);
