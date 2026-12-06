@@ -6,11 +6,13 @@ const links = [
   ["rules", "/makkerrangliste/reglement", "Reglement"],
 ] as const;
 
-export function LeagueNavigation({ current }: { current?: "pools" | "calendar" | "rules" }) {
-  return <nav aria-label="Makkerliga" className="flex flex-wrap gap-2">
+export function LeagueNavigation({ current }: { current?: "pools" | "calendar" }) {
+  return <nav aria-label="Makkerliga" className="flex flex-wrap gap-x-1 gap-y-1">
     {links.map(([key, href, label]) => (
       <Link key={key} href={href} aria-current={current === key ? "page" : undefined}
-        className={current === key ? "padel-primary-button inline-flex" : "padel-secondary-button inline-flex"}>{label}</Link>
+        className={`inline-flex min-h-9 items-center rounded-lg px-2.5 text-sm font-semibold hover:bg-[var(--surface-strong)] ${current === key
+          ? "bg-[var(--surface-strong)] text-[var(--brand-strong)]"
+          : "text-[var(--foreground)]"}`}>{label}</Link>
     ))}
   </nav>;
 }
