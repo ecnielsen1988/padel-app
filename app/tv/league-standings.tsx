@@ -1,4 +1,4 @@
-import { leaguePoolLabel, type TvLeaguePool } from "@/lib/partnerLeague";
+import { leaguePoolLabel, MAX_POOL_TEAMS, type TvLeaguePool } from "@/lib/partnerLeague";
 import styles from "./tv.module.css";
 
 const setDifferenceFormat = new Intl.NumberFormat("da-DK", { signDisplay: "exceptZero" });
@@ -19,11 +19,16 @@ export function TvLeagueStandings({ pools }: { pools: TvLeaguePool[] }) {
             const pair = names.join(" & ");
             return <tr key={index}>
               <td className={styles.leagueRank}>{place}</td>
-              <th scope="row"><span className={styles.leagueNames} data-long={pair.length > 36 || undefined}>{pair}</span></th>
+              <th scope="row"><span className={styles.leagueNames} title={pair}>{pair}</span></th>
               <td className={styles.leaguePoints}>{points}</td>
               <td className={styles.leagueSetDifference}>{setDifferenceFormat.format(setDifference)}</td>
             </tr>;
           })}
+          {Array.from({ length: Math.max(0, MAX_POOL_TEAMS - pool.standings.length) }, (_, index) => (
+            <tr key={`empty-${index}`} aria-hidden="true">
+              <td /><td /><td className={styles.leaguePoints} /><td />
+            </tr>
+          ))}
         </tbody>
       </table>
     </section>)}

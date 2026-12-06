@@ -560,8 +560,8 @@
   background: color-mix(in srgb, var(--pool-color) 28%, white);
 }
 
-.leaguePool thead th {
-  height: 1.45em;
+.leaguePool tr {
+  height: calc(100% / 7);
 }
 
 .leaguePool tbody tr {
@@ -577,17 +577,12 @@
 }
 
 .leagueNames {
-  display: -webkit-box;
+  display: block;
   overflow: hidden;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: clamp(12px, min(1.98vh, 1.55vw), 44px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(12px, min(2.05vh, 1.55vw), 44px);
   font-weight: 700;
-}
-
-.leagueNames[data-long] {
-  font-size: clamp(11px, min(1.63vh, 1.23vw), 36px);
 }
 
 .leagueRank {
@@ -628,9 +623,12 @@
     grid-template-rows: auto auto;
   }
 
-  .leagueNames,
-  .leagueNames[data-long] {
+  .leagueNames {
     font-size: 13px;
+  }
+
+  .leaguePool tr {
+    height: 2rem;
   }
 
   .leaguePool thead th,
