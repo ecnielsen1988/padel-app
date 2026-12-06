@@ -581,7 +581,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: clamp(12px, min(2.05vh, 1.55vw), 44px);
+  font-size: clamp(11px, min(1.88vh, 1.42vw), 40px);
   font-weight: 700;
 }
 
