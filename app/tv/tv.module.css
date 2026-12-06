@@ -502,12 +502,14 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
   min-height: 0;
-  gap: clamp(6px, 1.2vh, 24px) clamp(6px, .8vw, 22px);
+  gap: clamp(8px, 1.55vh, 28px) clamp(10px, 1.2vw, 30px);
 }
 
 .leaguePool {
   --pool-color: #ffd47a;
   --pool-padding: clamp(5px, .65vw, 18px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
   overflow: hidden;
   border-radius: clamp(5px, .9vh, 18px);
@@ -523,21 +525,23 @@
   padding: .18em var(--pool-padding);
   background: var(--pool-color);
   font-family: var(--font-display), var(--font-geist-sans), sans-serif;
-  font-size: clamp(13px, min(2.25vh, 2.4vw), 50px);
+  font-size: clamp(14px, min(2.55vh, 2.8vw), 54px);
   font-weight: 750;
   line-height: 1;
 }
 
 .leaguePool table {
   width: 100%;
+  height: 100%;
   table-layout: fixed;
   border-collapse: collapse;
-  font-size: clamp(10px, min(1.58vh, 1.25vw), 38px);
+  font-size: clamp(11px, min(1.72vh, 1.35vw), 38px);
   line-height: 1.04;
 }
 
-.leaguePosition { width: 2.6em; }
-.leagueMetric { width: 3.5em; }
+.leaguePosition { width: 2.4em; }
+.leaguePointColumn { width: 3.6em; }
+.leagueSetColumn { width: 4.2em; }
 
 .leaguePool th,
 .leaguePool td {
@@ -555,8 +559,16 @@
   background: color-mix(in srgb, var(--pool-color) 28%, white);
 }
 
+.leaguePool thead th {
+  height: 1.55em;
+}
+
 .leaguePool tbody tr {
   border-top: 1px solid #ebdfe7;
+}
+
+.leaguePool tbody :is(th, td) {
+  padding-block: 0;
 }
 
 .leaguePool tbody tr:nth-child(even) {
@@ -569,11 +581,28 @@
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  font-size: clamp(12px, min(1.98vh, 1.55vw), 44px);
+  font-weight: 700;
+}
+
+.leagueNames[data-long] {
+  font-size: clamp(11px, min(1.63vh, 1.23vw), 36px);
+}
+
+.leagueRank {
+  color: #654e62;
   font-weight: 700;
 }
 
 .leaguePoints {
+  background: color-mix(in srgb, var(--pool-color) 30%, transparent);
+  font-size: clamp(14px, min(2.55vh, 2.1vw), 52px);
   font-weight: 850;
+}
+
+.leagueSetDifference {
+  font-size: clamp(13px, min(2.1vh, 1.85vw), 44px);
+  font-weight: 750;
 }
 
 @media (max-width: 700px) and (orientation: portrait) {
@@ -590,11 +619,21 @@
   }
 
   .leaguePool table {
+    height: auto;
     font-size: 13px;
   }
 
-  .leaguePool th,
-  .leaguePool td {
+  .leaguePool {
+    grid-template-rows: auto auto;
+  }
+
+  .leagueNames,
+  .leagueNames[data-long] {
+    font-size: 13px;
+  }
+
+  .leaguePool thead th,
+  .leaguePool tbody :is(th, td) {
     padding-block: 4px;
   }
 

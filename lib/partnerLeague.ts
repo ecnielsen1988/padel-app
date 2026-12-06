@@ -53,7 +53,7 @@ export type LeagueCalendarMatch = {
 };
 
 export type TvLeaguePool = Pick<LeaguePool, "id" | "division" | "number"> & {
-  standings: { place: number; names: LeagueTeam["names"]; played: number; points: number }[];
+  standings: { place: number; names: LeagueTeam["names"]; points: number; setDifference: number }[];
 };
 
 export function leagueStandings(pool: LeaguePool) {

@@ -18,7 +18,7 @@ export async function GET() {
       .sort((a, b) => leagueDivisions.indexOf(a.division) - leagueDivisions.indexOf(b.division) || a.number - b.number)
       .map((pool) => ({
         id: pool.id, division: pool.division, number: pool.number,
-        standings: leagueStandings(pool).map(({ place, names, played, points }) => ({ place, names, played, points })),
+        standings: leagueStandings(pool).map(({ place, names, points, setDifference }) => ({ place, names, points, setDifference })),
       }));
     return NextResponse.json({ pools }, { headers: NO_STORE_HEADERS });
   } catch (error) {
