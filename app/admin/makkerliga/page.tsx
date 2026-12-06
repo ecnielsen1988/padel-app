@@ -50,6 +50,7 @@ export default function MakkerligaAdminPage() {
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [addingRegistration, setAddingRegistration] = useState(false);
+  const [includePending, setIncludePending] = useState(false);
 
   useEffect(() => {
     void loadRoster().then((data) => {
@@ -86,10 +87,13 @@ export default function MakkerligaAdminPage() {
   const pending = active.filter((entry) => entry.status === "pending");
   const unplacedPaid = paid.filter((entry) => !placed.has(entry.id)).length;
   const placedPending = pending.filter((entry) => placed.has(entry.id)).length;
-  const missingPoints = paid.filter((entry) => entry.points === null).length;
+  const missingPoints = active.filter((entry) => entry.points === null &&
+    (entry.status === "paid" || (includePending && placed.has(entry.id)))).length;
   const deadlinePassed = Boolean(roster?.closes_on && roster.closes_on < copenhagenDate());
   const canEdit = Boolean(roster?.closes_on && !roster.pools_published);
-  const canPublish = canEdit && deadlinePassed && paid.length > 0 && !unplacedPaid && !placedPending && !missingPoints && !dirty;
+  const hasEligibleTeams = paid.length > 0 || (includePending && placedPending > 0);
+  const canPublish = canEdit && deadlinePassed && hasEligibleTeams && !unplacedPaid &&
+    (!placedPending || includePending) && !missingPoints && !dirty;
 
   async function saveDraft(nextPools: LeagueDraftPool[], nextDivisions = divisions) {
     if (!roster || busy) return;
@@ -143,7 +147,7 @@ export default function MakkerligaAdminPage() {
     setError("");
     setNotice("");
     try {
-      await postAction({ action, id, version: roster.draft.version });
+      await postAction({ action, id, version: roster.draft.version, includePending: action === "publish" && includePending });
       if (action === "publish") {
         setRoster({ ...roster, pools_published: true });
         setNotice("Puljerne er offentliggjort.");
@@ -264,16 +268,26 @@ export default function MakkerligaAdminPage() {
                 </label>
                 <button type="button" className="padel-secondary-button disabled:opacity-50" disabled={busy || !active.length} onClick={suggestPools}>Foreslå puljer efter gennemsnitlig Elo</button>
               </div>
-              <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
-                <button type="button" className="padel-primary-button disabled:opacity-50" disabled={busy || !canPublish} onClick={() => {
-                  if (window.confirm("Offentliggør de gemte puljer og opret kampene?")) void mutate("publish");
-                }}>Offentliggør puljer</button>
-                {busy && !saving && <span role="status" className="text-sm">Opdaterer …</span>}
+              <div className="space-y-3 border-t border-[var(--border)] pt-3">
+                {placedPending > 0 && <label className="flex items-start gap-2 text-sm font-semibold">
+                  <input type="checkbox" className="mt-1 accent-[var(--brand-strong)]" checked={includePending} disabled={busy}
+                    onChange={(event) => setIncludePending(event.target.checked)} />
+                  Medtag {placedPending} par, der afventer betaling
+                </label>}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" className="padel-primary-button disabled:opacity-50" disabled={busy || !canPublish} onClick={() => {
+                    const message = includePending && placedPending
+                      ? `Offentliggør puljerne og opret kampene, inklusive ${placedPending} par med udestående betaling?`
+                      : "Offentliggør de gemte puljer og opret kampene?";
+                    if (window.confirm(message)) void mutate("publish");
+                  }}>Offentliggør puljer</button>
+                  {busy && !saving && <span role="status" className="text-sm">Opdaterer …</span>}
+                </div>
               </div>
               <p className="text-sm text-[var(--muted)]">
                 {!deadlinePassed && <>Puljerne kan offentliggøres efter tilmeldingsfristen. </>}
                 {unplacedPaid} betalte par uden pulje · {placedPending} par i puljer afventer betaling
-                {missingPoints > 0 && ` · ${missingPoints} betalte par mangler Elo`}
+                {missingPoints > 0 && ` · ${missingPoints} par mangler Elo`}
               </p>
             </>}
           </section>

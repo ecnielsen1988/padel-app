@@ -14,7 +14,7 @@ i Supabase SQL Editor efter de eksisterende Makkerliga-migrationer. Den kan kør
 - Betalingsknapperne bruger salgsstedets originale QR-adresse: `https://qr.mobilepay.dk/vp/SRa_brZcM`. Varen i MobilePay har en fast pris på 200 kr. Spilleren skal kun skrive begge spillernes navne i beskeden og godkende betalingen.
 - Holdet vises som **Tilmeldt – afventer betaling**, indtil admin har kontrolleret indbetalingen.
 - Under **Admin → Makkerliga** vælger admin **Markér betaling modtaget** efter kontrol i MobilePay.
-- Kun betalte hold kommer med i de offentliggjorte puljer. Tælleren på tilmeldingssiden medregner også hold, der afventer betaling.
+- Som udgangspunkt offentliggøres kun betalte hold. Tælleren på tilmeldingssiden medregner også hold, der afventer betaling.
 - Kontaktperson er spilleren, der tilmelder holdet. Telefonnummeret vises til admin, eget hold og holdene i samme pulje.
 - Point inklusive gennemført kamp: 2–0 giver 4, 2–1 giver 3, 1–2 giver 2 og 0–2 giver 1.
 - Sidste puljekampdag er 21. februar 2027. Sæsonafslutning og finaler er 27. februar 2027.
@@ -77,7 +77,9 @@ både nedenstående opsætning og en ændring af tilmeldingsflowet, før den akt
   en anden pulje eller række. Kladden og tilmeldingsrækkerne gemmes automatisk.
   I hver pulje vises parrene med højeste gennemsnitlige Elo først.
 - Efter tilmeldingsfristen kan admin offentliggøre den gemte kladde, når alle
-  betalte par er placeret, og par med udestående betaling er taget ud af puljerne.
+  betalte par er placeret. Kør [databaseopdateringen til betalings­overstyring](../database/partner_league_publish_pending.sql)
+  for at aktivere **Medtag par, der afventer betaling**. Kun par placeret i en pulje
+  medtages. De beholder deres betalingsstatus, som admin kan opdatere efter offentliggørelsen.
   Hvert par møder de andre par i sin pulje én gang.
 - Efter offentliggørelsen vises **Din pulje** med egne kampe og adgang til stilling og
   kontaktoplysninger. **Alle puljer** viser hold, stillinger og puljekampe for alle,

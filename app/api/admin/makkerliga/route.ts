@@ -124,9 +124,14 @@ export async function POST(request: Request) {
     }
 
     if (body?.action !== "publish" || !isVersion(body.version)) return reply({ error: "Ukendt handling." }, 400);
+    const includePending = body.includePending === true;
     const { error } = await db.rpc("publish_partner_league_pools", {
       p_actor: access.user!.id, p_tournament: WINTER_2027.id, p_version: body.version, p_elo: await rankingPoints(),
+      ...(includePending ? { p_include_pending: true } : {}),
     });
+    if (includePending && error?.code === "PGRST202") {
+      return reply({ error: "Kør databaseopdateringen til offentliggørelse med ubetalte par først." }, 503);
+    }
     return error ? failure(error) : reply({ ok: true });
   } catch (error) {
     return failure(error as Error);
