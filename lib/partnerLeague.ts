@@ -52,6 +52,10 @@ export type LeagueCalendarMatch = {
   away_names: LeagueTeam["names"];
 };
 
+export type TvLeaguePool = Pick<LeaguePool, "id" | "division" | "number"> & {
+  standings: { place: number; names: LeagueTeam["names"]; played: number; points: number }[];
+};
+
 export function leagueStandings(pool: LeaguePool) {
   const rows = pool.teams.map((team) => ({
     ...team, played: 0, points: 0, setDifference: 0, gameDifference: 0, headToHead: 0,

@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "@/lib/supabaseClient";
+import type { TvLeaguePool } from "@/lib/partnerLeague";
 import type { TvRankingData } from "@/lib/rankingOverview";
 import { DEFAULT_WEEK_PROGRAM, WEEKDAYS, type WeekSession } from "@/lib/tvWeekProgram";
+import { TvLeagueStandings } from "./league-standings";
 import styles from "./tv.module.css";
 
 type TvSlide = {
@@ -35,6 +37,15 @@ type RankingSlide = {
 };
 
 type MediaSlide = TvSlide & { kind: "media"; duration: number };
+type LeagueSlide = {
+  id: string;
+  kind: "league";
+  title: string;
+  subtitle: string;
+  pools: TvLeaguePool[];
+  duration: number;
+};
+type TvView = "rotation" | "week" | "league";
 
 const SIGNUP_URL = "https://padelhuset-app.netlify.app/signup";
 const TV_VERSION = process.env.NEXT_PUBLIC_TV_VERSION;
@@ -51,7 +62,20 @@ const MONTH = new Intl.DateTimeFormat("da-DK", {
 
 const ROWS_PER_COLUMN = 20;
 const COLUMNS_PER_PAGE = 3;
+const POOLS_PER_PAGE = 9;
 const WEEK_SLIDE = { id: "week-program", kind: "week", title: "Ugens spil", duration: 30 } as const;
+
+function buildLeagueSlides(pools: TvLeaguePool[]): LeagueSlide[] {
+  const pages = Math.ceil(pools.length / POOLS_PER_PAGE);
+  return Array.from({ length: pages }, (_, index) => ({
+    id: `makkerliga-${index}`,
+    kind: "league",
+    title: "Makkerligaens stillinger",
+    subtitle: `Side ${index + 1} af ${pages}`,
+    pools: pools.slice(index * POOLS_PER_PAGE, (index + 1) * POOLS_PER_PAGE),
+    duration: 30,
+  }));
+}
 
 function buildRankingSlides(data: TvRankingData): RankingSlide[] {
   const pageSize = ROWS_PER_COLUMN * COLUMNS_PER_PAGE;
@@ -228,12 +252,15 @@ export default function TvPage() {
   const [rankings, setRankings] = useState<TvRankingData | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [media, setMedia] = useState<MediaSlide[]>([]);
+  const [leaguePools, setLeaguePools] = useState<TvLeaguePool[]>();
+  const [leagueFailed, setLeagueFailed] = useState(false);
   const [activeId, setActiveId] = useState("ranking-0");
   const [weekProgram, setWeekProgram] = useState(DEFAULT_WEEK_PROGRAM);
-  const [weekOnly, setWeekOnly] = useState<boolean | null>(null);
+  const [view, setView] = useState<TvView | null>(null);
 
   useEffect(() => {
-    setWeekOnly(new URLSearchParams(window.location.search).get("visning") === "ugeprogram");
+    const requestedView = new URLSearchParams(window.location.search).get("visning");
+    setView(requestedView === "ugeprogram" ? "week" : requestedView === "makkerliga" ? "league" : "rotation");
     const controller = new AbortController();
     let refreshing = false;
 
@@ -271,7 +298,7 @@ export default function TvPage() {
   }, []);
 
   useEffect(() => {
-    if (weekOnly !== false) return;
+    if (view !== "rotation") return;
     const controller = new AbortController();
     let refreshing = false;
 
@@ -299,10 +326,10 @@ export default function TvPage() {
       controller.abort();
       window.clearInterval(interval);
     };
-  }, [weekOnly]);
+  }, [view]);
 
   useEffect(() => {
-    if (weekOnly !== false) return;
+    if (view !== "rotation") return;
     const controller = new AbortController();
     let refreshing = false;
 
@@ -337,15 +364,50 @@ export default function TvPage() {
       controller.abort();
       window.clearInterval(interval);
     };
-  }, [weekOnly]);
+  }, [view]);
 
-  const slides = useMemo(() => weekOnly
-    ? [WEEK_SLIDE]
-    : [
+  useEffect(() => {
+    if (view === null || view === "week") return;
+    const controller = new AbortController();
+    let refreshing = false;
+
+    async function refresh() {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const response = await fetch("/api/tv/makkerliga", { signal: controller.signal, cache: "no-store" });
+        if (!response.ok) throw new Error("Kunne ikke hente Makkerligaens stillinger");
+        const data: { pools: TvLeaguePool[] } = await response.json();
+        if (!controller.signal.aborted) {
+          setLeaguePools(data.pools);
+          setLeagueFailed(false);
+        }
+      } catch {
+        if (!controller.signal.aborted) setLeagueFailed(true);
+      } finally {
+        refreshing = false;
+      }
+    }
+
+    void refresh();
+    const interval = window.setInterval(refresh, 60_000);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+    };
+  }, [view]);
+
+  const slides = useMemo(() => {
+    if (view === "week") return [WEEK_SLIDE];
+    const leagueSlides = buildLeagueSlides(leaguePools ?? []);
+    if (view === "league") return leagueSlides;
+    return [
       ...(rankings ? buildRankingSlides(rankings) : []),
       ...(rankings || loadFailed ? [WEEK_SLIDE] : []),
+      ...leagueSlides,
       ...media,
-    ], [rankings, loadFailed, media, weekOnly]);
+    ];
+  }, [rankings, loadFailed, media, leaguePools, view]);
   const index = Math.max(slides.findIndex((slide) => slide.id === activeId), 0);
   const slide = slides[index];
   const duration = slide?.duration;
@@ -371,17 +433,22 @@ export default function TvPage() {
 
   const ranking = slide?.kind === "ranking" ? slide : null;
   const isWeek = slide?.kind === "week";
+  const league = slide?.kind === "league" ? slide : null;
+  const showLeague = view === "league" || Boolean(league);
+  const leagueStatus = leagueFailed ? "Makkerligaens stillinger kunne ikke hentes. Skærmen prøver igen automatisk."
+    : leaguePools ? "Der er ingen offentliggjorte puljer." : "Henter Makkerligaens stillinger …";
 
   return (
-    <main className={styles.screen} data-week={isWeek || undefined}>
+    <main className={styles.screen} data-week={isWeek || undefined} data-league={showLeague || undefined}>
       <header className={styles.header}>
         <div className={styles.heading}>
-          <p className={styles.brand}>Padelhuset</p>
-          <h1>{slide?.title ?? "Ranglisten"}</h1>
+          {!showLeague && <p className={styles.brand}>Padelhuset</p>}
+          <h1>{slide?.title ?? (showLeague ? "Makkerligaens stillinger" : "Ranglisten")}</h1>
           {ranking?.subtitle && <p className={styles.subtitle}>{ranking.subtitle}</p>}
+          {league && <p className={styles.subtitle}>{league.subtitle}</p>}
           {isWeek && <p className={styles.subtitle}>Tilmelding til alle spil sker via <strong>MATCHi</strong>.</p>}
         </div>
-        {slide?.kind !== "media" && (
+        {slide?.kind !== "media" && !showLeague && (
           <a href={SIGNUP_URL} className={styles.signup} aria-label={isWeek ? "Opret ranglisteprofil" : "Tilmeld dig ranglisten"}>
             {isWeek ? <span>Opret<br />ranglisteprofil</span> : <span>Tilmeld dig<br />ranglisten</span>}
             <QRCodeSVG value={SIGNUP_URL} size={96} marginSize={4} title="QR-kode til tilmelding" />
@@ -390,6 +457,7 @@ export default function TvPage() {
       </header>
 
       {ranking && <RankingTables slide={ranking} />}
+      {league && <TvLeagueStandings pools={league.pools} />}
       {isWeek && <WeekProgram program={weekProgram} />}
       {slide?.kind === "media" && (
         <div className={styles.media}>
@@ -405,7 +473,7 @@ export default function TvPage() {
       )}
       {!slide && (
         <p className={styles.status} role="status">
-          {loadFailed ? "Ranglisterne er midlertidigt utilgængelige. Skærmen prøver igen automatisk." : "Henter ranglister…"}
+          {showLeague ? leagueStatus : loadFailed ? "Ranglisterne er midlertidigt utilgængelige. Skærmen prøver igen automatisk." : "Henter ranglister…"}
         </p>
       )}
 

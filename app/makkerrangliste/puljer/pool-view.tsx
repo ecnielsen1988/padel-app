@@ -99,10 +99,11 @@ function BookingGuide() {
 }
 
 function Standings({ pool }: { pool: LeaguePool }) {
-  return <div className="overflow-x-auto">
+  const columns = ["Nr.", "Par", "Spillet", "Point", "Sætforskel", "Partiforskel"];
+  return <div className="overflow-x-auto" role="region" aria-label={`Rul i stillingen for ${poolLabel(pool)}`} tabIndex={0}>
     <table aria-label={`Stilling i ${poolLabel(pool)}`} className="w-full text-left text-sm">
       <thead className="border-b border-[var(--border)]">
-        <tr>{["Nr.", "Par", "Spillet", "Point", "Sætforskel", "Partiforskel"].map((title) => <th key={title} scope="col" className="py-1.5 pr-2">{title}</th>)}</tr>
+        <tr>{columns.map((title) => <th key={title} scope="col" className={title === "Par" ? "w-[55%] min-w-68 py-1.5 pr-4" : "py-1.5 pr-2"}>{title}</th>)}</tr>
       </thead>
       <tbody className="divide-y divide-[var(--border)]">
         {leagueStandings(pool).map((team) => <tr key={team.id}>
