@@ -512,6 +512,7 @@
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
   overflow: hidden;
+  padding-bottom: clamp(4px, .7vh, 12px);
   border-radius: clamp(5px, .9vh, 18px);
   background: #fff9fc;
   color: var(--ink);
@@ -522,7 +523,7 @@
 
 .leaguePool h2 {
   margin: 0;
-  padding: .18em var(--pool-padding);
+  padding: .12em var(--pool-padding);
   background: var(--pool-color);
   font-family: var(--font-display), var(--font-geist-sans), sans-serif;
   font-size: clamp(14px, min(2.55vh, 2.8vw), 54px);
@@ -560,7 +561,7 @@
 }
 
 .leaguePool thead th {
-  height: 1.55em;
+  height: 1.45em;
 }
 
 .leaguePool tbody tr {
