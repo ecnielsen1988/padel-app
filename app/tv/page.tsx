@@ -46,9 +46,17 @@ type LeagueSlide = {
   duration: number;
 };
 type TvView = "rotation" | "week" | "league";
+type TvData = {
+  program: WeekSession[] | null;
+  rankings: TvRankingData | null;
+  pools: TvLeaguePool[] | null;
+  version?: string;
+};
 
 const SIGNUP_URL = "https://padelhuset-app.netlify.app/signup";
 const TV_VERSION = process.env.NEXT_PUBLIC_TV_VERSION;
+const TV_REFRESH_MS = 5 * 60_000;
+const TV_RETRY_MS = 60_000;
 const POINTS = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
 const MONTHLY_POINTS = new Intl.NumberFormat("da-DK", {
   maximumFractionDigits: 1,
@@ -260,19 +268,18 @@ export default function TvPage() {
 
   useEffect(() => {
     const requestedView = new URLSearchParams(window.location.search).get("visning");
-    setView(requestedView === "ugeprogram" ? "week" : requestedView === "makkerliga" ? "league" : "rotation");
+    const currentView = requestedView === "ugeprogram" ? "week" : requestedView === "makkerliga" ? "league" : "rotation";
+    setView(currentView);
     const controller = new AbortController();
-    let refreshing = false;
+    let timer: number | undefined;
 
     async function refresh() {
-      if (refreshing) return;
-      refreshing = true;
+      let delay = TV_RETRY_MS;
       try {
-        const response = await fetch("/api/tv/ugeprogram", { signal: controller.signal });
-        if (!response.ok) return;
-        const { program, version }: { program: WeekSession[]; version?: string } = await response.json();
+        const response = await fetch("/api/tv", { signal: controller.signal });
+        if (!response.ok) throw new Error("Kunne ikke hente TV-data");
+        const { program, rankings, pools, version }: TvData = await response.json();
         if (controller.signal.aborted) return;
-        setWeekProgram(program);
 
         if (TV_VERSION && version && version !== TV_VERSION) {
           const url = new URL(window.location.href);
@@ -280,53 +287,36 @@ export default function TvPage() {
           if (url.searchParams.get("tv-version") !== version) {
             url.searchParams.set("tv-version", version);
             window.location.replace(url.toString());
+            return;
           }
         }
+
+        if (program) setWeekProgram(program);
+        if (rankings) setRankings(rankings);
+        if (pools) setLeaguePools(pools);
+        setLoadFailed(!rankings);
+        setLeagueFailed(!pools);
+
+        const hasData = currentView === "week" ? program
+          : currentView === "league" ? pools
+          : program && rankings && pools;
+        if (hasData) delay = TV_REFRESH_MS;
       } catch {
-        // Keep the last schedule visible if the TV loses its connection.
+        if (!controller.signal.aborted) {
+          setLoadFailed(true);
+          setLeagueFailed(true);
+        }
       } finally {
-        refreshing = false;
+        if (!controller.signal.aborted) timer = window.setTimeout(refresh, delay);
       }
     }
 
     void refresh();
-    const interval = window.setInterval(refresh, 60_000);
     return () => {
       controller.abort();
-      window.clearInterval(interval);
+      window.clearTimeout(timer);
     };
   }, []);
-
-  useEffect(() => {
-    if (view !== "rotation") return;
-    const controller = new AbortController();
-    let refreshing = false;
-
-    async function refresh() {
-      if (refreshing) return;
-      refreshing = true;
-      try {
-        const response = await fetch("/api/ranking-overview/tv", { signal: controller.signal });
-        if (!response.ok) throw new Error("Kunne ikke hente ranglisterne");
-        const data: TvRankingData = await response.json();
-        if (!controller.signal.aborted) {
-          setRankings(data);
-          setLoadFailed(false);
-        }
-      } catch {
-        if (!controller.signal.aborted) setLoadFailed(true);
-      } finally {
-        refreshing = false;
-      }
-    }
-
-    void refresh();
-    const interval = window.setInterval(refresh, 60_000);
-    return () => {
-      controller.abort();
-      window.clearInterval(interval);
-    };
-  }, [view]);
 
   useEffect(() => {
     if (view !== "rotation") return;
@@ -360,37 +350,6 @@ export default function TvPage() {
 
     void refresh();
     const interval = window.setInterval(refresh, 30_000);
-    return () => {
-      controller.abort();
-      window.clearInterval(interval);
-    };
-  }, [view]);
-
-  useEffect(() => {
-    if (view === null || view === "week") return;
-    const controller = new AbortController();
-    let refreshing = false;
-
-    async function refresh() {
-      if (refreshing) return;
-      refreshing = true;
-      try {
-        const response = await fetch("/api/tv/makkerliga", { signal: controller.signal, cache: "no-store" });
-        if (!response.ok) throw new Error("Kunne ikke hente Makkerligaens stillinger");
-        const data: { pools: TvLeaguePool[] } = await response.json();
-        if (!controller.signal.aborted) {
-          setLeaguePools(data.pools);
-          setLeagueFailed(false);
-        }
-      } catch {
-        if (!controller.signal.aborted) setLeagueFailed(true);
-      } finally {
-        refreshing = false;
-      }
-    }
-
-    void refresh();
-    const interval = window.setInterval(refresh, 60_000);
     return () => {
       controller.abort();
       window.clearInterval(interval);

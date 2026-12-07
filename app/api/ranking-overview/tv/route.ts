@@ -2,14 +2,13 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
-import { getCachedRankingOverview } from "@/lib/rankingOverview";
 import { NO_STORE_HEADERS, PUBLIC_DATA_CACHE_HEADERS } from "@/lib/publicCache";
+import { readTvRankings } from "@/lib/tvDataServer";
 
 export async function GET() {
   try {
-    const { activeRanking, monthly, women, eggs } = await getCachedRankingOverview();
     return NextResponse.json(
-      { rangliste: activeRanking, monthly, women, eggs },
+      await readTvRankings(),
       { headers: PUBLIC_DATA_CACHE_HEADERS },
     );
   } catch (error) {

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Select from 'react-select';
 import { MessageTimeline, ReplyComposer } from '../beskeder/InboxView';
+import { startMatchRefresh } from '@/lib/matchRefresh';
 import { supabase } from '@/lib/supabaseClient';
 import { compareMatchTime, courtsForMatch, danishNow, encodeMatchSet, swapMatchPlayer, matchCourtLabel, matchCourts, matchTimeLabel, matchHourOptions, matchRequest, MatchRequestError, type MatchDetails, type MatchOpponentContact, type MatchSetDraft, type PlayerMatch } from '@/lib/playerMatches';
 
@@ -66,16 +67,16 @@ export default function MatchHub({ matchId }: { matchId?: string }) {
 
   useEffect(() => {
     let alive = true;
-    const load = async () => {
+    const stop = startMatchRefresh(async () => {
       try { await refresh(); }
       catch (error) { if (alive) setLoadError((error as Error).message); }
       finally { if (alive) setLoading(false); }
+    });
+    return () => {
+      alive = false;
+      currentRequest.current++;
+      stop();
     };
-    void load();
-    const refreshVisible = () => { if (document.visibilityState === 'visible') void load(); };
-    const timer = window.setInterval(refreshVisible, 12000);
-    document.addEventListener('visibilitychange', refreshVisible);
-    return () => { alive = false; currentRequest.current++; window.clearInterval(timer); document.removeEventListener('visibilitychange', refreshVisible); };
   }, [refresh]);
 
   useEffect(() => {

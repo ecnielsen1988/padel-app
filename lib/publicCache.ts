@@ -13,3 +13,8 @@ export const NO_STORE_HEADERS = {
   "Cache-Control": "no-store",
   "Netlify-CDN-Cache-Control": "no-store",
 } as const;
+
+export const TV_DATA_CACHE_HEADERS = {
+  "Cache-Control": PUBLIC_DATA_CACHE_HEADERS["Cache-Control"],
+  "Netlify-CDN-Cache-Control": "public, durable, max-age=60",
+} as const;

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { messagingAdmin } from "@/lib/messagingAuth";
-import { NO_STORE_HEADERS } from "@/lib/publicCache";
+import { NO_STORE_HEADERS, TV_DATA_CACHE_HEADERS } from "@/lib/publicCache";
 import { parseWeekProgram, type WeekSession } from "@/lib/tvWeekProgram";
 import { readWeekProgram, saveWeekProgram } from "@/lib/tvWeekProgramServer";
 
@@ -12,10 +12,10 @@ function reply(body: unknown, status = 200) {
 
 export async function GET() {
   try {
-    return reply({
+    return NextResponse.json({
       program: await readWeekProgram(),
       version: process.env.NEXT_PUBLIC_TV_VERSION,
-    });
+    }, { headers: TV_DATA_CACHE_HEADERS });
   } catch (error) {
     console.error("Kunne ikke hente TV-ugeprogrammet:", error);
     return reply({ error: "Kunne ikke hente ugeprogrammet." }, 500);

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
 import { Message, sendDirectMessage } from '@/lib/messages';
+import { startMatchRefresh } from '@/lib/matchRefresh';
 
 import { matchRequest, type PlayerMatch } from '@/lib/playerMatches';
 import { InboxView, type Thread } from './InboxView';
@@ -199,17 +200,14 @@ export default function BeskederThreadView() {
   useEffect(() => {
     if (!meId) { setMatchThreads([]); return; }
     let cancelled = false;
-    const refresh = () => {
-      if (document.visibilityState === 'visible') {
-        void matchRequest<{ matches: PlayerMatch[] }>().then(data => {
-          if (!cancelled) setMatchThreads(data.matches);
-        }).catch(() => {});
-      }
+    const stop = startMatchRefresh(async () => {
+      const data = await matchRequest<{ matches: PlayerMatch[] }>().catch(() => null);
+      if (!cancelled && data) setMatchThreads(data.matches);
+    });
+    return () => {
+      cancelled = true;
+      stop();
     };
-    refresh();
-    const timer = window.setInterval(refresh, 20000);
-    window.addEventListener('focus', refresh);
-    return () => { cancelled = true; window.clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, [meId]);
 
   // Afledte: tråde
