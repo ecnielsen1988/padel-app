@@ -45,7 +45,7 @@ export default async function LeagueCalendarPage() {
               </Link> : <p className="text-sm text-[var(--muted)]">{leaguePoolLabel(match.division, match.pool)}</p>}
             </li>)}
           </ul>
-        </section>) : <p className={leaguePanel}>Der er ingen bekræftede kampe endnu.</p>
+        </section>) : <p className={leaguePanel}>Der er ingen bekræftede kampe på programmet.</p>
       ) : <p role="alert" className={leaguePanel}>Kampkalenderen kunne ikke hentes lige nu.</p>}
     </LeaguePage>
   );

@@ -169,7 +169,10 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   ) order by m.date, m.start_time, m.location, m.court, m.id), '[]'::jsonb)
   from public.player_matches m
   join public.partner_league_pools pool on pool.id = m.league_pool_id
-  where pool.tournament_id = p_tournament and m.confirmed_at is not null;
+  where pool.tournament_id = p_tournament
+    and m.confirmed_at is not null
+    and m.result_kampid is null
+    and m.date >= (now() at time zone 'Europe/Copenhagen')::date;
 $$;
 
 alter function public.player_match_action(uuid, text, uuid, jsonb) rename to player_match_action_before_league;

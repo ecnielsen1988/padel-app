@@ -90,6 +90,7 @@ både nedenstående opsætning og en ændring af tilmeldingsflowet, før den akt
   spillere. Når tiden er aftalt og banen booket, kan en deltager bekræfte
   bookingen. Ved ændringer skal den bekræftes igen.
 - Bekræftede kampe vises med par, tid, sted og bane i [den offentlige kalender](https://padelhuset-app.netlify.app/makkerrangliste/kalender).
+  Kampen fjernes fra kalenderen, når resultatet registreres, eller når spilledagen er slut i Danmark.
   Indberet resultatet fra kampaftalen. Appen opdaterer puljestillingen og bruger
   samme dobbelte Elo-vægt som for eventkampe.
 

@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "@/lib/supabaseClient";
-import type { TvLeaguePool } from "@/lib/partnerLeague";
+import type { LeagueCalendarMatch, TvLeaguePool } from "@/lib/partnerLeague";
 import type { TvRankingData } from "@/lib/rankingOverview";
 import { DEFAULT_WEEK_PROGRAM, WEEKDAYS, type WeekSession } from "@/lib/tvWeekProgram";
+import { TvLeagueSchedule } from "./league-schedule";
 import { TvLeagueStandings } from "./league-standings";
 import styles from "./tv.module.css";
 
@@ -50,6 +51,7 @@ type TvData = {
   program: WeekSession[] | null;
   rankings: TvRankingData | null;
   pools: TvLeaguePool[] | null;
+  matches: LeagueCalendarMatch[] | null;
   version?: string;
 };
 
@@ -261,6 +263,7 @@ export default function TvPage() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [media, setMedia] = useState<MediaSlide[]>([]);
   const [leaguePools, setLeaguePools] = useState<TvLeaguePool[]>();
+  const [matches, setMatches] = useState<LeagueCalendarMatch[]>([]);
   const [leagueFailed, setLeagueFailed] = useState(false);
   const [activeId, setActiveId] = useState("ranking-0");
   const [weekProgram, setWeekProgram] = useState(DEFAULT_WEEK_PROGRAM);
@@ -278,7 +281,7 @@ export default function TvPage() {
       try {
         const response = await fetch("/api/tv", { signal: controller.signal });
         if (!response.ok) throw new Error("Kunne ikke hente TV-data");
-        const { program, rankings, pools, version }: TvData = await response.json();
+        const { program, rankings, pools, matches, version }: TvData = await response.json();
         if (controller.signal.aborted) return;
 
         if (TV_VERSION && version && version !== TV_VERSION) {
@@ -293,7 +296,10 @@ export default function TvPage() {
 
         if (program) setWeekProgram(program);
         if (rankings) setRankings(rankings);
-        if (pools) setLeaguePools(pools);
+        if (pools) {
+          setLeaguePools(pools);
+          setMatches(matches ?? []);
+        }
         setLoadFailed(!rankings);
         setLeagueFailed(!pools);
 
@@ -358,7 +364,13 @@ export default function TvPage() {
 
   const slides = useMemo(() => {
     if (view === "week") return [WEEK_SLIDE];
-    const leagueSlides = buildLeagueSlides(leaguePools ?? []);
+    const leagueSlides = [
+      ...buildLeagueSlides(leaguePools ?? []),
+      ...(matches.length ? [{
+        id: "makkerliga-kampe", kind: "schedule" as const, title: "Makkerligaens kommende kampe",
+        duration: 30, matches,
+      }] : []),
+    ];
     if (view === "league") return leagueSlides;
     return [
       ...(rankings ? buildRankingSlides(rankings) : []),
@@ -366,7 +378,7 @@ export default function TvPage() {
       ...leagueSlides,
       ...media,
     ];
-  }, [rankings, loadFailed, media, leaguePools, view]);
+  }, [rankings, loadFailed, media, leaguePools, matches, view]);
   const index = Math.max(slides.findIndex((slide) => slide.id === activeId), 0);
   const slide = slides[index];
   const duration = slide?.duration;
@@ -393,7 +405,8 @@ export default function TvPage() {
   const ranking = slide?.kind === "ranking" ? slide : null;
   const isWeek = slide?.kind === "week";
   const league = slide?.kind === "league" ? slide : null;
-  const showLeague = view === "league" || Boolean(league);
+  const schedule = slide?.kind === "schedule" ? slide : null;
+  const showLeague = view === "league" || Boolean(league || schedule);
   const leagueStatus = leagueFailed ? "Makkerligaens stillinger kunne ikke hentes. Skærmen prøver igen automatisk."
     : leaguePools ? "Der er ingen offentliggjorte puljer." : "Henter Makkerligaens stillinger …";
 
@@ -416,6 +429,7 @@ export default function TvPage() {
       </header>
 
       {ranking && <RankingTables slide={ranking} />}
+      {schedule && <TvLeagueSchedule matches={schedule.matches} />}
       {league && <TvLeagueStandings pools={league.pools} />}
       {isWeek && <WeekProgram program={weekProgram} />}
       {slide?.kind === "media" && (

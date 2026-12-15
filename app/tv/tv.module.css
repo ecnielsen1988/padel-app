@@ -643,3 +643,67 @@
     padding-block: 4px;
   }
 }
+
+.schedule {
+  display: grid;
+  grid-template: repeat(10, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: .55vh 1.2vw;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink);
+  font-size: min(1.82vh, 1.08vw);
+  line-height: 1.22;
+}
+
+.schedule li {
+  --pool-color: #ffd47a;
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr) 6.8em 5.2em;
+  align-items: center;
+  gap: .65em;
+  overflow: hidden;
+  border-radius: .45em;
+  background: #fff9fc;
+}
+
+.schedule li[data-division="women"] { --pool-color: #d1b6ff; }
+.schedule li[data-division="mix"] { --pool-color: #e0ed8e; }
+
+.schedule time {
+  display: grid;
+  align-content: center;
+  height: 100%;
+  background: var(--pool-color);
+  text-align: center;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.schedule time strong { font-size: 1.35em; }
+.schedule strong { display: block; font-weight: 800; }
+.schedule li > span { font-weight: 750; font-size: .94em; }
+.venue { font-size: .95em; }
+.pairs { font-weight: 650; }
+.pairs div { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+@media (orientation: portrait) {
+  .schedule {
+    grid-template: repeat(20, minmax(0, 1fr)) / minmax(0, 1fr);
+    font-size: min(1.4vh, 2.2vw);
+  }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  .schedule {
+    grid-template-rows: none;
+    grid-auto-flow: row;
+    grid-auto-rows: minmax(4.5em, auto);
+    font-size: 12px;
+  }
+  .schedule li { grid-template-columns: 6.6em minmax(0, 1fr) 6.6em; }
+  .schedule li > span { display: none; }
+  .pairs div { white-space: normal; }
+}

@@ -63,7 +63,10 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   join public.profiles home_partner on home_partner.id = home.partner_id
   join public.profiles away_contact on away_contact.id = away.payer_id
   join public.profiles away_partner on away_partner.id = away.partner_id
-  where pool.tournament_id = p_tournament and m.confirmed_at is not null;
+  where pool.tournament_id = p_tournament
+    and m.confirmed_at is not null
+    and m.result_kampid is null
+    and m.date >= (now() at time zone 'Europe/Copenhagen')::date;
 $$;
 
 create or replace function public.partner_league_opponent_contact(p_actor uuid, p_match uuid)

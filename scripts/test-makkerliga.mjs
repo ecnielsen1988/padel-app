@@ -135,7 +135,8 @@ assert.equal(await opponentContact(null), null);
 const matchAction = (actor, action, input) => db.query(
   'select player_match_action($1,$2,$3,$4)', [actor, action, fixture.id, JSON.stringify(input)],
 );
-const booking = {date:'2020-12-10',time:'18:00',location:'Helsinge',court:'2'};
+const today = (await db.query("select (now() at time zone 'Europe/Copenhagen')::date::text as day")).rows[0].day;
+const booking = {date:today,time:'18:00',location:'Helsinge',court:'2'};
 await matchAction(ids[0], 'update', {...booking, revision:1});
 assert.equal((await pools(ids[1]))[0].matches[0].date, booking.date);
 assert.equal((await pools(ids[1]))[0].matches[0].confirmed, false);
@@ -152,12 +153,16 @@ assert.deepEqual(await calendar(), [{
   division:'open', pool:1, pool_id:publishedPools[0].id,
   home_names:fixtureNames.get(fixture.team_a), away_names:fixtureNames.get(fixture.team_b),
 }]);
-await matchAction(ids[1], 'update', {...booking, time:'19:00', revision:2});
+await matchAction(ids[1], 'update', {...booking, time:'00:00', revision:2});
 assert.deepEqual(await calendar(), []);
 assert.equal((await pools(ids[5]))[0].matches[0].start_time, null);
 await matchAction(ids[2], 'confirm', {revision:3});
-assert.equal((await calendar())[0].start_time, '19:00:00');
+assert.equal((await calendar())[0].start_time, '00:00:00');
+await db.query('update player_matches set date = date - 1 where id = $1', [fixture.id]);
+assert.deepEqual(await calendar(), []);
+await db.query('update player_matches set date = $1 where id = $2', [today, fixture.id]);
 await matchAction(ids[2], 'result', {revision:3, sets:[{a:6,b:0,partner:2},{a:6,b:1,partner:2}]});
+assert.deepEqual(await calendar(), []);
 assert.deepEqual((await pools(null))[0].matches[0].sets, [{a:6,b:0},{a:6,b:1}]);
 
 await db.exec('set role authenticated');
@@ -183,3 +188,17 @@ for (const [sets, points] of [ [[{a:6,b:0},{a:6,b:0}],[4,1]], [[{a:6,b:0},{a:0,b
   assert.equal(rows.find(row=>row.id==='b').points, points[1]);
 }
 console.log('PASS: 4/3/2/1 pool scoring');
+
+const {upcomingLeagueMatches} = module.exports;
+const now = {date:'2027-01-02', time:'12:00'};
+const game = {date:now.date, start_time:'12:00:00', team_a:'a', team_b:'b', confirmed:true, location:'Helsinge', court:'1'};
+const pool = {id:'p', division:'open', number:1, teams:[{id:'a',names:['A','B']},{id:'b',names:['C','D']}]};
+const excluded = [{confirmed:false}, {sets:[{a:6,b:0}]}, {date:'2027-01-01'}, {start_time:'11:59:00'}].map(change=>({...game,...change}));
+assert.equal(upcomingLeagueMatches([{...pool,matches:excluded}],now).length,0);
+const later = Array.from({length:21},(_,i)=>({...game,date:'2027-01-03',start_time:String(i).padStart(2,'0')+':00:00'})).reverse();
+const upcoming = upcomingLeagueMatches([{...pool,matches:later},{...pool,id:'q',matches:[game]}],now);
+assert.equal(upcoming.length,20);
+assert.equal(upcoming[0].pool_id,'q');
+assert.equal(upcoming[19].start_time,'18:00:00');
+assert.equal(upcoming[0].home_names[0],'A');
+console.log('PASS: TV schedule filters and orders the next 20 confirmed matches across pools');

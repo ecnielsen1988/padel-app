@@ -103,3 +103,22 @@ export function leagueStandings(pool: LeaguePool) {
     return { ...row, place };
   });
 }
+
+export function upcomingLeagueMatches(pools: LeaguePool[], now: { date: string; time: string }) {
+  return pools.flatMap(pool => {
+    const names = new Map(pool.teams.map(team => [team.id, team.names]));
+    return pool.matches.flatMap(match => {
+      const { date, start_time, location, court } = match;
+      if (!match.confirmed || match.sets?.length || !date || !start_time || !location || !court) return [];
+      if (date < now.date || (date === now.date && start_time.slice(0, 5) < now.time)) return [];
+      const home_names = names.get(match.team_a);
+      const away_names = names.get(match.team_b);
+      if (!home_names || !away_names) return [];
+      return [{
+        date, start_time, location, court, home_names, away_names,
+        pool_id: pool.id, division: pool.division, pool: pool.number,
+      } satisfies LeagueCalendarMatch];
+    });
+  }).sort((a, b) => a.date.localeCompare(b.date) || a.start_time.localeCompare(b.start_time)
+    || a.location.localeCompare(b.location) || a.court.localeCompare(b.court)).slice(0, 20);
+}
