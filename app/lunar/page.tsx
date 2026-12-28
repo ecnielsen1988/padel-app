@@ -65,8 +65,9 @@ type LunarRow = {
   months: MonthCell[]
   weightedElo: number
   lunarBonus: number
+  mondayCount: number
   thursdayCount: number
-  thursdayPoints: number
+  eventPoints: number
   total: number
 }
 
@@ -100,39 +101,39 @@ function normalizeTeamName(teamName: string | null | undefined) {
 
 const LUNAR_MONTHS_2026 = [
   {
-    key: "2026-08",
-    label: "August",
-    weight: 1,
-    start: "2026-08-01T00:00:00",
-    end: "2026-08-31T23:59:59",
-  },
-  {
     key: "2026-09",
     label: "September",
-    weight: 2,
+    weight: 1,
     start: "2026-09-01T00:00:00",
     end: "2026-09-30T23:59:59",
   },
   {
     key: "2026-10",
     label: "Oktober",
-    weight: 3,
+    weight: 2,
     start: "2026-10-01T00:00:00",
     end: "2026-10-31T23:59:59",
   },
   {
     key: "2026-11",
     label: "November",
-    weight: 4,
+    weight: 3,
     start: "2026-11-01T00:00:00",
     end: "2026-11-30T23:59:59",
   },
   {
     key: "2026-12",
     label: "December",
-    weight: 5,
+    weight: 4,
     start: "2026-12-01T00:00:00",
     end: "2026-12-31T23:59:59",
+  },
+  {
+    key: "2027-01",
+    label: "Januar",
+    weight: 5,
+    start: "2027-01-01T00:00:00",
+    end: "2027-01-31T23:59:59",
   },
   {
     key: "now",
@@ -229,12 +230,6 @@ function parseDateSafe(value: string | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d
 }
 
-function weekdayFromISO(dateStr: string): number {
-  const d = parseDateSafe(dateStr)
-  if (!d) return -1
-  return d.getDay()
-}
-
 function getMatchParticipants(row: NewResultRow): string[] {
   return [row.holdA1, row.holdA2, row.holdB1, row.holdB2].filter(
     (x: unknown): x is string => typeof x === "string" && x.trim().length > 0
@@ -326,27 +321,26 @@ function buildHoldMatchBonusMap(rows: HoldMatchPlayerBonusRow[]) {
   return bonusMap
 }
 
-function computeThursdayStats(navn: string, kampe: NewResultRow[]) {
-  const uniqueBonusDates = new Set<string>()
+function computeEventStats(navn: string, kampe: NewResultRow[]) {
+  const mondays = new Set<string>()
+  const thursdays = new Set<string>()
 
   for (const row of kampe) {
-    const dateStr = row.date
-    if (!dateStr) continue
-    if (weekdayFromISO(dateStr) !== 4 || row.event !== true) continue
+    if (!row.date || row.event !== true) continue
+    const d = parseDateSafe(row.date)
+    if (!d || d < BONUS_PERIOD_START || d > BONUS_PERIOD_END) continue
+    if (!getMatchParticipants(row).includes(navn)) continue
 
-    const d = parseDateSafe(dateStr)
-    if (!d) continue
-    if (d < BONUS_PERIOD_START || d > BONUS_PERIOD_END) continue
-
-    if (getMatchParticipants(row).includes(navn)) {
-      uniqueBonusDates.add(dateStr.slice(0, 10))
-    }
+    const date = row.date.slice(0, 10)
+    if (d.getDay() === 1) mondays.add(date)
+    if (d.getDay() === 4) thursdays.add(date)
   }
 
-  const thursdayCount = uniqueBonusDates.size
-  const thursdayPoints = thursdayCount * 5
-
-  return { thursdayCount, thursdayPoints }
+  return {
+    mondayCount: mondays.size,
+    thursdayCount: thursdays.size,
+    eventPoints: mondays.size * 3 + thursdays.size * 5,
+  }
 }
 
 function computeLunarRowForPlayer(
@@ -365,16 +359,17 @@ function computeLunarRowForPlayer(
 
   const { months, weightedElo } = computeFixedMonths(history, startElo)
   const lunarBonus = holdMatchBonusMap.get(navn) ?? 0
-  const { thursdayCount, thursdayPoints } = computeThursdayStats(navn, kampe)
-  const total = weightedElo + lunarBonus + thursdayPoints
+  const { mondayCount, thursdayCount, eventPoints } = computeEventStats(navn, kampe)
+  const total = weightedElo + lunarBonus + eventPoints
 
   return {
     visningsnavn: navn,
     months,
     weightedElo,
     lunarBonus,
+    mondayCount,
     thursdayCount,
-    thursdayPoints,
+    eventPoints,
     total,
   }
 }
@@ -707,11 +702,11 @@ export default function LunarSide() {
       <h1 className="mb-4 text-3xl font-bold">🌙 Lunar – kommende hold</h1>
 
       <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-300">
-        Elo vægtes fra august til december 2026, og vægt 6 er nuværende Elo.
+        Elo vægtes fra september 2026 til januar 2027, og vægt 6 er nuværende Elo.
         Månederne tæller kun med, hvis der er spillet i den måned. Lunar+ giver
         10/5/2 point pr. holdsejr i henholdsvis efterår 2026, forår 2026 og
-        efterår 2025. Events spillet på torsdage fra juli 2026 til januar 2027
-        giver 5 point pr. spilledag.
+        efterår 2025. Fra juli 2026 til og med januar 2027 giver events 3 point
+        pr. mandag og 5 point pr. torsdag, uanset antal kampe på dagen.
       </p>
 
       <div className="mb-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
@@ -762,7 +757,7 @@ export default function LunarSide() {
                 ))}
                 <th className="px-2 py-2 text-right">Vægtet Elo</th>
                 <th className="px-2 py-2 text-right">Lunar +</th>
-                <th className="px-2 py-2 text-right">Torsdags-events</th>
+                <th className="px-2 py-2 text-right">Events</th>
                 <th className="px-2 py-2 text-left">Efterår 26</th>
                 <th className="px-2 py-2 text-left">Forår 27 primær</th>
                 <th className="px-2 py-2 text-right"><span className="sr-only">Handling</span></th>
@@ -815,9 +810,9 @@ export default function LunarSide() {
                       {r.lunarBonus.toFixed(0)}
                     </td>
                     <td role="cell" className="col-span-2 px-2 tabular-nums xl:py-2 xl:text-right">
-                      <span className="block text-zinc-600 xl:hidden dark:text-zinc-400">Torsdags-events</span>
-                      {r.thursdayCount > 0
-                        ? `${r.thursdayCount}× (+${r.thursdayPoints.toFixed(0)})`
+                      <span className="block text-zinc-600 xl:hidden dark:text-zinc-400">Events</span>
+                      {r.eventPoints > 0
+                        ? `${r.mondayCount} man. · ${r.thursdayCount} tor. (+${r.eventPoints})`
                         : "–"}
                     </td>
                     <td role="cell" className="col-span-2 min-w-0 px-2 xl:py-2">
