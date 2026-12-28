@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { parseEventRulesText } from "@/lib/eventConfig"
 import { supabase } from "@/lib/supabaseClient"
 import {
   EloPoint,
@@ -171,8 +172,7 @@ async function fetchAllNewresults(): Promise<NewResultRow[]> {
 
     if (error) {
       console.error("Fejl ved pagineret hentning af newresults:", error)
-      if (page === 0) throw error
-      break
+      throw error
     }
 
     const batch = (data ?? []) as NewResultRow[]
@@ -182,6 +182,27 @@ async function fetchAllNewresults(): Promise<NewResultRow[]> {
     page++
   }
 
+  const { data: events, error } = await supabase
+    .from("events")
+    .select("date,rules_text")
+    .gte("date", "2026-07-01")
+    .lte("date", "2027-01-31")
+  if (error) throw error
+
+  const ranges = events.flatMap(event => {
+    const range = parseEventRulesText(event.rules_text).meta.submissionRange
+    return range ? [{ date: event.date, ...range }] : []
+  })
+  // Makkerliga bruger også event=true til Elo. Tjek eventets egne kampnumre for bonus.
+  for (const row of all) {
+    if (row.event !== true || !row.date) continue
+    const date = row.date.slice(0, 10)
+    // Ældre torsdagsevents har ikke altid gemt kampnumrene.
+    const legacyThursday = date <= "2026-11-05" && parseDateSafe(date)?.getDay() === 4
+    row.lunarEvent = legacyThursday || ranges.some(range =>
+      range.date === date && row.kampid >= range.from && row.kampid <= range.to
+    )
+  }
   return all
 }
 
@@ -326,7 +347,7 @@ function computeEventStats(navn: string, kampe: NewResultRow[]) {
   const thursdays = new Set<string>()
 
   for (const row of kampe) {
-    if (!row.date || row.event !== true) continue
+    if (!row.date || row.lunarEvent !== true) continue
     const d = parseDateSafe(row.date)
     if (!d || d < BONUS_PERIOD_START || d > BONUS_PERIOD_END) continue
     if (!getMatchParticipants(row).includes(navn)) continue
@@ -707,6 +728,7 @@ export default function LunarSide() {
         10/5/2 point pr. holdsejr i henholdsvis efterår 2026, forår 2026 og
         efterår 2025. Fra juli 2026 til og med januar 2027 giver events 3 point
         pr. mandag og 5 point pr. torsdag, uanset antal kampe på dagen.
+        Makkerligakampe giver ingen eventbonus.
       </p>
 
       <div className="mb-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
