@@ -155,12 +155,16 @@ export default function MatchHub({ matchId }: { matchId?: string }) {
     } finally { saving.current = false; setBusy(false); }
   }
 
-  async function confirmBooking(item: PlayerMatch) {
-    if (saving.current || !window.confirm('Er banen booket, og har alle fire spillere sagt ja til aftalen?')) return;
+  async function changeBooking(item: PlayerMatch, action: 'confirm' | 'unschedule') {
+    const prompt = action === 'confirm'
+      ? 'Er banen booket, og har alle fire spillere sagt ja til aftalen?'
+      : 'Annullér aftalen for alle fire spillere? Tid og bane fjernes, men kampen og beskederne bevares. Husk selv at afbestille banen.';
+    if (saving.current || !window.confirm(prompt)) return;
     saving.current = true; setBusy(true); setError('');
     try {
-      await matchRequest('', { action: 'confirm', id: item.id, revision: item.revision });
-      await refresh().catch(() => setLoadError('Kampen er bekræftet, men aftalen kunne ikke hentes endnu.'));
+      await matchRequest('', { action, id: item.id, revision: item.revision });
+      setMode('overview');
+      await refresh().catch(() => setLoadError('Ændringen er gemt. Genindlæs siden for at se den.'));
     } catch (error) {
       setError((error as Error).message);
       void refresh().catch(() => {});
@@ -277,7 +281,8 @@ export default function MatchHub({ matchId }: { matchId?: string }) {
               });
               setMode('edit');
             }}>{match.date ? 'Ændr aftale' : match.league_pool_id ? 'Registrér kampaftale' : 'Foreslå tidspunkt'}</button>}
-            {!match.result_kampid && match.date && !match.confirmed_at && <button type="button" className={secondary} disabled={busy} onClick={() => void confirmBooking(match)}>Bekræft booking</button>}
+            {!match.result_kampid && match.date && !match.confirmed_at && <button type="button" className={secondary} disabled={busy} onClick={() => void changeBooking(match, 'confirm')}>Bekræft booking</button>}
+            {match.league_pool_id && match.date && !match.result_kampid && <button type="button" className={secondary + ' text-red-700 dark:text-red-300'} disabled={busy} onClick={() => void changeBooking(match, 'unschedule')}>Annullér aftale</button>}
             {!match.result_kampid && matchStarted && (!match.league_pool_id || match.confirmed_at) && <button type="button" className={secondary} onClick={() => {
               setError(''); setRevision(match.revision);
               if (match.league_pool_id) setSets([emptySet(), emptySet()]);

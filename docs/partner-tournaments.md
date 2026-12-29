@@ -4,6 +4,10 @@ Tilmeldingen til Makkerliga 2027 Vinter findes på `/makkerrangliste` og fra app
 Fristen gælder til dagens udgang i dansk tid. Begge spillere skal have en
 spillerprofil. Mix og Kvinder bruger profilernes registrerede køn.
 
+Kør [SQL til annullering af aftaler](../database/partner_league_unschedule.sql) i Supabase SQL Editor efter partner_league.sql og før udrulning af appen.
+Under **Din pulje** kan en deltager vælge **Annullér aftale** på en planlagt kamp uden resultat.
+Kampen og tråden bevares. Banen skal afbestilles separat.
+
 ## Manuel betaling (aktuel løsning)
 
 Kør [opdateringen til manuel betaling](../database/partner_league_manual_payment.sql)

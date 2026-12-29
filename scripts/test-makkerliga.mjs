@@ -16,6 +16,7 @@ await db.exec(read('partner_league_draft'));
 await db.exec(read('partner_league_late_registration'));
 await db.exec(read('partner_league_player_views'));
 await db.exec(read('partner_league_publish_pending'));
+await db.exec(read('partner_league_unschedule'));
 const ids=Array.from({length:8},(_,i)=>`00000000-0000-4000-8000-00000000000${i+1}`);
 for(let i=0;i<ids.length;i++) await db.query('insert into profiles values($1,$2,$3,$4,$5)',[ids[i],`Spiller ${i+1}`,'active',i%2?'kvinde':'mand',i===5?'admin':'spiller']);
 const tournament='8296c11a-14e7-4c8e-b27d-f0a3bd4023e3';
@@ -153,19 +154,33 @@ assert.deepEqual(await calendar(), [{
   division:'open', pool:1, pool_id:publishedPools[0].id,
   home_names:fixtureNames.get(fixture.team_a), away_names:fixtureNames.get(fixture.team_b),
 }]);
-await matchAction(ids[1], 'update', {...booking, time:'00:00', revision:2});
+const unschedule = (actor, revision) => db.query('select unschedule_partner_match($1,$2,$3)', [actor,fixture.id,revision]);
+await assert.rejects(unschedule(ids[4],2), {code:'P0002'});
+await assert.rejects(unschedule(ids[1],1), {code:'40001'});
+const messages = async () => (await db.query('select body from player_match_messages where match_id=$1 order by created_at',[fixture.id])).rows;
+const before = await messages();
+await unschedule(ids[1],2);
+const after = await messages();
+assert.deepEqual(after.slice(0,-1),before);
+assert.match(after.at(-1).body,/annulleret/);
+assert.deepEqual(await calendar(),[]);
+await assert.rejects(unschedule(ids[1],3), {code:'40001'});
+await assert.rejects(matchAction(ids[2],'confirm',{revision:3}), {code:'22023'});
+await matchAction(ids[1], 'update', {...booking, time:'00:00', revision:3});
 assert.deepEqual(await calendar(), []);
 assert.equal((await pools(ids[5]))[0].matches[0].start_time, null);
-await matchAction(ids[2], 'confirm', {revision:3});
+await matchAction(ids[2], 'confirm', {revision:4});
 assert.equal((await calendar())[0].start_time, '00:00:00');
 await db.query('update player_matches set date = date - 1 where id = $1', [fixture.id]);
 assert.deepEqual(await calendar(), []);
 await db.query('update player_matches set date = $1 where id = $2', [today, fixture.id]);
-await matchAction(ids[2], 'result', {revision:3, sets:[{a:6,b:0,partner:2},{a:6,b:1,partner:2}]});
+await matchAction(ids[2], 'result', {revision:4, sets:[{a:6,b:0,partner:2},{a:6,b:1,partner:2}]});
 assert.deepEqual(await calendar(), []);
 assert.deepEqual((await pools(null))[0].matches[0].sets, [{a:6,b:0},{a:6,b:1}]);
 
+await assert.rejects(unschedule(ids[1],4), {code:'40001'});
 await db.exec('set role authenticated');
+await assert.rejects(unschedule(ids[1],4), {code:'42501'});
 await assert.rejects(publishWithPending(1), {code:'42501'});
 await assert.rejects(pools(ids[0]), {code:'42501'});
 await assert.rejects(calendar(), {code:'42501'});
